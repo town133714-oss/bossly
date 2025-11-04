@@ -3406,16 +3406,11 @@ p {
   background: #f9f9f9;
   border-radius: 8px;
   line-height: 1.6;
-  max-height: 100vh;
+  padding-bottom: 100px;
   overflow-y: auto;
   /* 隐藏滚动条 */
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-.recommended-preview::-webkit-scrollbar {
-  display: none;
-  /* 隐藏滚动条 */
 }
 
 .main-content {
@@ -3499,24 +3494,6 @@ p {
 
 .close-btn:hover {
   color: #333;
-}
-
-.recommended-preview {
-  flex: 1;
-  padding: 20px;
-  overflow-y: auto;
-  line-height: 1.6;
-  width: 100%;
-  background: #ffffff;
-  border-radius: 8px;
-  /* 确保内容自动换行 */
-  word-wrap: break-word;
-  word-break: word-break;
-  white-space: normal;
-  overflow-wrap: break-word;
-  /* 隐藏滚动条 */
-  -ms-overflow-style: none;
-  scrollbar-width: none;
 }
 
 .recommended-preview::-webkit-scrollbar {
