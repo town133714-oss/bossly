@@ -2924,7 +2924,7 @@ p {
   line-height: 1.8;
   position: relative;
   transition: all 0.3s ease;
-  height: calc(100vh - 220px);
+  height: calc(100vh - 280px);
   overflow-y: auto;
   padding-bottom: 20px;
   -ms-overflow-style: none;
@@ -2938,7 +2938,7 @@ p {
 .main-content.with-sidebar .promptContent {
   max-width: calc(50vw - 120px);
   width: 100%;
-  height: calc(100vh - 220px);
+  height: calc(100vh - 280px);
 }
 
 /* 左侧侧边栏动态宽度 */
