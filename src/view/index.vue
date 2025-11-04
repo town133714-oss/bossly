@@ -1,8 +1,8 @@
 <template>
   <div class="container">
-    <el-button style="margin-left: 5%" plain @click="showHistory">
+    <!-- <el-button style="margin-left: 5%" plain @click="showHistory">
       view history
-    </el-button>
+    </el-button> -->
     <el-dialog v-model="dialogVisible" title="History" width="80%" center>
       <div class="history-container">
         <!-- 新增复制按钮 -->
@@ -310,8 +310,7 @@
               v-model="askText"
               ref="textareaRef1"
               @input="adjustHeight"
-              @keydown.enter.exact.prevent="handleSubmit"
-              @keydown.shift.enter.exact="handleNewline"
+              @keydown.enter.exact.prevent="handleNewline"
               rows="4"
             ></textarea>
             <button class="send-button" @click="handleSubmit">
@@ -332,8 +331,7 @@
               v-model="askText2"
               ref="textareaRef2"
               @input="adjustHeight2"
-              @keydown.enter.exact.prevent="handleSubmit2"
-              @keydown.shift.enter.exact="handleNewline2"
+              @keydown.enter.exact.prevent="handleNewline2"
               rows="4"
             ></textarea>
             <button class="send-button" @click="handleSubmit2">
@@ -678,6 +676,9 @@ const currentSessionFeedback = ref({
 
 // 当前操作类型
 const currentFeedbackType = ref("");
+const feedbackHistory = ref([]);
+// 反馈轮次历史，用于构建用户历史反馈
+const feedbackRounds = ref([]);
 
 // history历史记录
 const dialogVisible = ref(false);
@@ -685,10 +686,52 @@ const historyId = ref("");
 const streamId = ref("");
 const historyData = ref([]);
 
+// 辅助函数：构建最新一轮反馈数组
+const buildFeedbackArray = () => {
+  const arr = [];
+
+  // 处理认可
+  feedbackData.value.agree.forEach((item) => {
+    const obj = { 框选的内容: item.content };
+    obj["对框选内容的态度"] = "认可";
+    if (item.reason) {
+      obj["反馈"] = item.reason;
+    }
+    arr.push(obj);
+  });
+
+  // 处理不认可
+  feedbackData.value.disagree.forEach((item) => {
+    const obj = { 框选的内容: item.content };
+    obj["对框选内容的态度"] = "不认可";
+    if (item.reason) {
+      obj["反馈"] = item.reason;
+    }
+    arr.push(obj);
+  });
+
+  // 处理反馈（有框选内容的情况）
+  feedbackData.value.feedback.forEach((item) => {
+    const obj = { 框选的内容: item.content };
+    if (item.reason) {
+      obj["反馈"] = item.reason;
+    } else {
+    }
+    arr.push(obj);
+  });
+
+  // 处理输入框直接反馈（无框选）
+  if (askText2.value.trim()) {
+    arr.push({ 反馈: askText2.value });
+  }
+
+  return arr;
+};
+
 //轮询标记，防止多次启动
 const isPolling = ref(false);
 
-// 新增复制历史内容的方法
+// 复制历史内容的方法
 const copyHistoryContent = async () => {
   let contentElement;
   if (historyData.value.length > 0) {
@@ -770,8 +813,8 @@ const historyMessage = async () => {
     });
     if (response.status === 200) {
       historyId.value = response.data[0].response.id;
-      console.log("1",historyId.value);
-      console.log("2",streamId.value)
+      console.log("1", historyId.value);
+      console.log("2", streamId.value);
       // 直接使用API返回的结构化数据
       historyData.value = response.data.map((item) => ({
         timestamp: item.timestamp,
@@ -1024,6 +1067,10 @@ const extractRecommended = () => {
 };
 
 onMounted(() => {
+  const savedFeedbackHistory = localStorage.getItem("feedbackHistory");
+  if (savedFeedbackHistory) {
+    feedbackHistory.value = JSON.parse(savedFeedbackHistory);
+  }
   // 从本地存储中加载 originalUserTask（优先加载）
   const savedOriginalUserTask = localStorage.getItem("originalUserTask");
   if (savedOriginalUserTask) {
@@ -1037,7 +1084,7 @@ onMounted(() => {
 
   // 从本地存储加载历史记录
   const savedHistory = localStorage.getItem("chatHistory");
-  if (savedHistory===[]) {
+  if (savedHistory === []) {
     submitted.value = true;
     history.value = JSON.parse(savedHistory);
     if (history.value.length > 0) {
@@ -1052,7 +1099,7 @@ onMounted(() => {
         extractRecommended(); // 提取推荐内容
       });
     }
-  }else{
+  } else {
     const savedPromptContent = localStorage.getItem("PromptContent");
     if (savedPromptContent) {
       Content.value = savedPromptContent;
@@ -1207,6 +1254,10 @@ const saveHistoryToLocalStorage = () => {
 // 保存高亮显示到本地存储的函数中
 const saveHighlightsToLocalStorage = () => {
   localStorage.setItem(
+    "feedbackHistory",
+    JSON.stringify(feedbackHistory.value)
+  );
+  localStorage.setItem(
     "contentHighlights",
     JSON.stringify(contentHighlights.value)
   );
@@ -1302,8 +1353,8 @@ const handleSubmit = async () => {
     // 清空所有状态
     contentHighlights.value = [];
     recommendedHighlights.value = [];
-    feedbackData.value = { feedback: [] };
-    currentSessionFeedback.value = { feedback: [] };
+    feedbackData.value = { agree: [], disagree: [], feedback: [] }; // 修改：使用完整结构
+    currentSessionFeedback.value = { agree: [], disagree: [], feedback: [] };
     suggestHistory.value = [];
     saveHighlightsToLocalStorage();
     highlightedContent.value = "";
@@ -1908,11 +1959,19 @@ const handleSubmit2 = async () => {
   // 重置思考状态
   isThinking.value = false;
   thinkContent.value = "";
-  clearInterval(typingInterval);
-  if (askText2.value.trim()) {
-    textareaRef2.value.blur();
 
-    const currentOther = askText2.value.trim(); // 捕获本次用户输入
+  const latestFeedback = buildFeedbackArray();
+
+  clearInterval(typingInterval);
+  if (askText2.value.trim() || latestFeedback.length > 0) {
+    textareaRef2.value.blur();
+    feedbackData.value = { agree: [], disagree: [], feedback: [] };
+    currentSessionFeedback.value = {
+      agree: [],
+      disagree: [],
+      feedback: [],
+    };
+    const currentOther = askText2.value.trim(); // 捕获本次用户输入（可能为空）
 
     // 1. 构建当前建议（current 包含本次 askText2）
     const currentSuggest = {
@@ -1921,7 +1980,7 @@ const handleSubmit2 = async () => {
         content: i.content,
         reason: i.reason,
       })),
-      other: currentOther, // 本轮用户自由输入
+      other: currentOther, // 本轮用户自由输入（允许为空）
     };
 
     // 2. 构建完整的 bossly_suggest
@@ -1936,15 +1995,13 @@ const handleSubmit2 = async () => {
     // 4. 在构建 bossly_history 前，确保 Content.value 只包含 [[ ## new_task_dec ## ]] 后的主任务描述（分离 recommended）
     extractRecommended();
 
-    // 5. 构建 bossly_history 字符串
-    const bosslyHistoryStr = JSON.stringify({
-      "上一轮迭代：LLM优化后的任务描述": Content.value,
-      "用户最新一轮的反馈": bosslySuggest,
-    });
-
     const payload = {
       user_task_dec: originalUserTask.value,
-      bossly_history: bosslyHistoryStr,
+      bossly_history: {
+        "上一轮迭代:LLM优化的任务描述": Content.value, // 使用当前Content作为上一轮优化描述
+        "用户最新一轮的反馈": latestFeedback,
+        "用户历史的反馈": feedbackHistory.value, // 历史轮次
+      },
     };
 
     // 6. 备份高亮，准备清空
@@ -1980,12 +2037,22 @@ const handleSubmit2 = async () => {
         if (Response.status === 200) {
           data_id.value = Response.data.data_id;
           await handleStreaming();
-          history.value.push({
-            task: currentOther,
-            subject: payload,
-            prompt: Content.value,
-          });
+          if (latestFeedback.length > 0) {
+            feedbackHistory.value.push(latestFeedback);
+          }
           saveHistoryToLocalStorage();
+          
+          feedbackData.value = { agree: [], disagree: [], feedback: [] };
+          currentSessionFeedback.value = {
+            agree: [],
+            disagree: [],
+            feedback: [],
+          };
+          localStorage.setItem(
+            "feedbackHistory",
+            JSON.stringify(feedbackHistory.value)
+          ); // 假设你有这个保存逻辑，或整合到 saveHighlightsToLocalStorage
+          saveHighlightsToLocalStorage();
         }
       }
     } catch (e) {
@@ -2086,8 +2153,9 @@ const removeFeedback = (id, type) => {
 
 // 新一轮对话
 const newChat = () => {
+  feedbackHistory.value = [];
   localStorage.removeItem("originalUserTask");
-  localStorage.removeItem("submitted")
+  localStorage.removeItem("submitted");
   localStorage.removeItem("chatHistory");
   localStorage.removeItem("chatId");
   localStorage.removeItem("contentHighlights");
@@ -2099,7 +2167,7 @@ const newChat = () => {
   // 清空右侧面板相关数据
   localStorage.removeItem("recommendedContent");
   localStorage.removeItem("showRecommendedDialog");
-  localStorage.removeItem("PromptContent")
+  localStorage.removeItem("PromptContent");
   history.value = [];
   Content.value = "";
   ChatId.value = "";
@@ -2113,8 +2181,8 @@ const newChat = () => {
   highlightedRecommended.value = "";
   recommendedContent.value = "";
   showRecommendedDialog.value = false; // 关闭右侧面板
-  feedbackData.value = { feedback: [] };
-  currentSessionFeedback.value = { feedback: [] };
+  feedbackData.value = { agree: [], disagree: [], feedback: [] }; // 修改：使用完整结构
+  currentSessionFeedback.value = { agree: [], disagree: [], feedback: [] };
   suggestHistory.value = [];
   window.location.reload();
 };
@@ -2205,7 +2273,7 @@ const handleStreaming = async () => {
           if (!isTyping.value) {
             // 最终内容处理
             processFinalContent();
-            
+
             resolve(Content.value);
           } else {
             setTimeout(checkTypingComplete, 100);
@@ -2213,7 +2281,7 @@ const handleStreaming = async () => {
         };
 
         checkTypingComplete();
-        localStorage.setItem("PromptContent",Content.value)
+        localStorage.setItem("PromptContent", Content.value);
         return;
       }
 
@@ -2524,7 +2592,7 @@ watch(submitted, (newVal) => {
 
 // 监听 originalUserTask 变化，自动保存到本地存储
 watch(originalUserTask, (newVal) => {
-  localStorage.setItem("originalUserTask", newVal || "");  // 支持空值
+  localStorage.setItem("originalUserTask", newVal || ""); // 支持空值
 });
 </script>
 
