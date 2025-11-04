@@ -280,7 +280,7 @@
           v-model="inputReasonMain"
           type="textarea"
           :rows="1"
-          placeholder="输入反馈理由（可选）"
+          placeholder="请输入反馈理由"
           class="feedback-textarea"
           @input="adjustFeedbackHeight('main')"
         />
@@ -316,7 +316,7 @@
           <div class="input-wrapper">
             <textarea
               class="main-input"
-              placeholder="「你希望AI帮你解决一个怎样的问题，可能你也描述不出来，请你尽可能通过文字的形式告诉我，就算有表达不清晰，有错别字，都别怕，让我们的AI来好好猜猜你到底希望解决怎样的问题，并帮助你完成任务的描述一AI高级PROMPT(提示词)的这个复杂过程」"
+              placeholder="你希望通过AI解决一个怎样的工作，请告诉我"
               v-model="askText"
               ref="textareaRef1"
               @input="adjustHeight"
@@ -514,9 +514,10 @@
           v-model="inputReasonRecommended"
           type="textarea"
           :rows="1"
-          placeholder="输入反馈理由（可选）"
+          placeholder="输入反馈理由"
           class="feedback-textarea"
           @input="adjustFeedbackHeight('recommended')"
+          @click="handleRecommendedInputClick"
         />
         <div class="input-box-footer">
           <el-button type="info" size="small" @click="closeInputBoxRecommended"
@@ -869,7 +870,7 @@ const handleDisagreeRecommended = () => {
 
 const handleFeedbackRecommended = () => {
   currentFeedbackType.value = "feedback";
-  showFeedbackInputRecommended("对这段内容有反馈");
+  showFeedbackInputRecommended();
 };
 
 // 统一的输入框显示函数
@@ -889,15 +890,28 @@ const showFeedbackInputRecommended = (defaultReason = "") => {
   showInputBoxRecommended.value = true;
   inputReasonRecommended.value = defaultReason; // 设置默认理由
 
+  // 只有反馈类型才自动聚焦
+  if (currentFeedbackType.value === 'feedback') {
+    nextTick(() => {
+      if (feedbackInputRecommended.value) {
+        feedbackInputRecommended.value.focus();
+      }
+    });
+  }
+
   setTimeout(() => {
     document.addEventListener("click", handleClickOutsideRecommended);
   }, 0);
+};
 
-  nextTick(() => {
-    if (feedbackInputRecommended.value) {
-      feedbackInputRecommended.value.focus();
-    }
-  });
+// 处理推荐内容输入框点击事件
+const handleRecommendedInputClick = () => {
+  // 只有当输入框有默认内容时才清空
+  if (inputReasonRecommended.value && 
+      (inputReasonRecommended.value === "认可这段内容" || 
+       inputReasonRecommended.value === "不认可这段内容")) {
+    inputReasonRecommended.value = "";
+  }
 };
 
 // 历史建议结构（用于 bossly_suggest.history）
@@ -1804,31 +1818,6 @@ const handleClickOutsideMain = (event) => {
   }
 };
 
-// // 按钮处理函数 (推荐内容)
-// const handleFeedbackRecommended = () => {
-//   showButtonsRecommended.value = false;
-//   const range = savedRangeRecommended.value;
-//   if (!range) return;
-//   const rect = range.getBoundingClientRect();
-//   const vw = window.innerWidth;
-//   inputPositionRecommended.value = {
-//     top: rect.bottom + 8,
-//     left: Math.max(10, Math.min(rect.left + rect.width / 2 - 150, vw - 300)),
-//     width: Math.min(rect.width, 300)
-//   };
-//   showInputBoxRecommended.value = true;
-//   // 添加点击外部关闭监听
-//   setTimeout(() => {
-//     document.addEventListener('click', handleClickOutsideRecommended);
-//   }, 0);
-//   nextTick(() => {
-//     inputReasonRecommended.value = "";
-//     if (feedbackInputRecommended.value) {
-//       feedbackInputRecommended.value.focus(); // 焦点到输入框
-//     }
-//   });
-// };
-
 // 处理点击外部关闭 (推荐内容)
 const handleClickOutsideRecommended = (event) => {
   if (
@@ -1888,6 +1877,12 @@ const closeInputBoxRecommended = () => {
 
 // 提交反馈函数 (主内容)
 const submitFeedbackMain = () => {
+    if (!inputReasonMain.value || inputReasonMain.value.trim() === '') {
+    // 没有输入内容，可以给用户提示
+    ElMessage.warning('请输入反馈内容');
+    feedbackInputMain.value?.focus();
+    return;
+  }
   const highlightId =
     Date.now().toString() + Math.random().toString(36).substring(2, 5);
   const newHighlight = {
@@ -1922,6 +1917,21 @@ const submitFeedbackRecommended = () => {
   if (!currentFeedbackType.value) {
     ElMessage.warning("请先选择反馈类型");
     return;
+  }
+  
+  // 如果是反馈类型，必须输入内容
+  if (currentFeedbackType.value === 'feedback') {
+    if (!inputReasonRecommended.value || inputReasonRecommended.value.trim() === '') {
+      ElMessage.warning('请输入反馈内容');
+      
+      // 确保输入框存在并聚焦
+      nextTick(() => {
+        if (feedbackInputRecommended.value && feedbackInputRecommended.value.focus) {
+          feedbackInputRecommended.value.focus();
+        }
+      });
+      return;
+    }
   }
 
   // 确保 currentSessionFeedback 有对应的属性
