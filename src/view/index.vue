@@ -193,9 +193,19 @@
         </div>
       </div>
 
-      <div class="prompt-top" v-if="!isLoading && originalUserTask.trim()">
-        Brainding接收到的信号：{{ originalUserTask }}
-      </div>
+      <el-tooltip
+        v-if="!isLoading && originalUserTask.trim()"
+        class="item"
+        effect="dark"
+        placement="top"
+        :content="originalUserTask"
+        :enterable="true"
+      >
+        <div class="prompt-top">
+          Brainding接收到的信号：{{ truncatedOriginalUserTask }}
+        </div>
+      </el-tooltip>
+
       <!-- 高亮内容容器 -->
       <div
         class="promptContent"
@@ -350,7 +360,7 @@
                 查看反馈
               </button>
             </div>
-            <div class="input-hint">按 Shift + Enter 换行，按 Enter 提交</div>
+            <div class="input-hint">按 Enter 换行</div>
           </div>
         </div>
       </transition>
@@ -1318,7 +1328,7 @@ const adjustHeight2 = () => {
 
   textarea.style.height = "auto";
   let newHeight = textarea.scrollHeight;
-  if (newHeight > 400) newHeight = 400;
+  if (newHeight > 80) newHeight = 80;
   textarea.style.height = `${newHeight}px`;
 
   const headerHeight =
@@ -1326,13 +1336,13 @@ const adjustHeight2 = () => {
   const footerHeight =
     container.querySelector(".input-footer").clientHeight || 0;
   const hintHeight = container.querySelector(".input-hint").clientHeight || 0;
-  const padding = 40;
+  const padding = 10;
 
   const totalHeight =
     newHeight + headerHeight + footerHeight + hintHeight + padding;
 
   // 确保最小高度100px
-  containerHeight2.value = `${Math.max(100, Math.min(totalHeight, 450))}px`;
+  containerHeight2.value = `${Math.max(120, Math.min(totalHeight, 150))}px`;
 };
 
 const handleNewline = () => {
@@ -1959,7 +1969,16 @@ const handleSubmit2 = async () => {
   // 重置思考状态
   isThinking.value = false;
   thinkContent.value = "";
-  showRecommendedDialog.value = false
+  showRecommendedDialog.value = false;
+  recommendedContent.value = "";
+  highlightedRecommended.value = "";
+  recommendedHighlights.value = [];
+  // 立即清空本地存储中右侧面板相关数据
+  localStorage.removeItem("recommendedContent");
+  localStorage.setItem("showRecommendedDialog", JSON.stringify(false));
+  // 强制清空
+  await nextTick()
+
   const latestFeedback = buildFeedbackArray();
 
   clearInterval(typingInterval);
@@ -1999,8 +2018,8 @@ const handleSubmit2 = async () => {
       user_task_dec: originalUserTask.value,
       bossly_history: {
         "上一轮迭代:LLM优化的任务描述": Content.value, // 使用当前Content作为上一轮优化描述
-        "用户最新一轮的反馈": latestFeedback,
-        "用户历史的反馈": feedbackHistory.value, // 历史轮次
+        用户最新一轮的反馈: latestFeedback,
+        用户历史的反馈: feedbackHistory.value, // 历史轮次
       },
     };
 
@@ -2041,7 +2060,7 @@ const handleSubmit2 = async () => {
             feedbackHistory.value.push(latestFeedback);
           }
           saveHistoryToLocalStorage();
-          
+
           feedbackData.value = { agree: [], disagree: [], feedback: [] };
           currentSessionFeedback.value = {
             agree: [],
@@ -2594,6 +2613,12 @@ watch(submitted, (newVal) => {
 watch(originalUserTask, (newVal) => {
   localStorage.setItem("originalUserTask", newVal || ""); // 支持空值
 });
+
+// 用于展示截断的内容
+const truncatedOriginalUserTask = computed(() => {
+  if (!originalUserTask.value) return '';
+  return originalUserTask.value.length > 50 ? originalUserTask.value.substring(0, 50) + '...' : originalUserTask.value;
+});
 </script>
 
 <style scoped>
@@ -2643,7 +2668,6 @@ p {
   width: 100%;
   max-width: 80%;
   margin: 0 auto;
-  padding: 20px;
   position: fixed;
   bottom: 0;
   /* 正常状态，精确居中于剩余空间（50vw + 50px） */
@@ -2702,7 +2726,7 @@ p {
 .input-container {
   background-color: white;
   border-radius: 12px;
-  padding: 12px 24px;
+  padding: 8px 16px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
   margin-bottom: 10px;
@@ -2872,9 +2896,14 @@ p {
 }
 
 .prompt-top {
-  margin: 1% auto;
-  padding: 10px;
+  margin: 2% auto;
   text-align: center;
+  width: 50%;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 内容显示，精确匹配 input-section 的 max-width (80%)，并基于主内容宽度居中；with-sidebar 时动态调整 */
@@ -2885,24 +2914,21 @@ p {
   line-height: 1.8;
   position: relative;
   transition: all 0.3s ease;
-  height: calc(100vh - 350px);
+  height: calc(100vh - 220px);
   overflow-y: auto;
   padding-bottom: 20px;
   -ms-overflow-style: none;
-  /* IE and Edge */
   scrollbar-width: none;
-  /* Firefox */
 }
 
 .promptContent::-webkit-scrollbar {
   display: none;
-  /* Chrome, Safari */
 }
 
 .main-content.with-sidebar .promptContent {
   max-width: calc(50vw - 120px);
   width: 100%;
-  height: calc(100vh - 300px);
+  height: calc(100vh - 220px);
 }
 
 /* 左侧侧边栏动态宽度 */
@@ -3786,7 +3812,7 @@ p {
     /* 移动端忽略 max-width */
     padding-bottom: 20px;
     /* 保持一致 */
-    height: calc(100vh - 350px);
+    height: calc(100vh - 320px);
     /* 移动端输入区域稍高，调整高度 */
   }
 

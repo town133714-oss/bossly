@@ -1,30 +1,32 @@
 <template>
   <div class="container">
     <div class="card">
-      <div class="logo"><img src="/logo.jpg" alt=""></img></div>
+      <div class="logo"><img src="/logo.jpg" alt="" /></div>
       <h1 class="brand-name">Prompt Lab</h1>
-      <p style="font-size: 12px; color: #333333;">创意，不止想出来，还能调出来</p>
+      <p style="font-size: 12px; color: #333333">
+        创意，不止想出来，还能调出来
+      </p>
       <h2>登录</h2>
       <form @submit.prevent="handleLogin">
         <div class="form-group">
           <label>用户名</label>
-          <input 
-            v-model="loginForm.username" 
-            type="text" 
-            required 
+          <input
+            v-model="loginForm.username"
+            type="text"
+            required
             @keydown="handleKeyDown"
           />
         </div>
         <div class="form-group">
           <label>密码</label>
-          <input 
-            v-model="loginForm.password" 
-            type="password" 
-            required 
+          <input
+            v-model="loginForm.password"
+            type="password"
+            required
             @keydown="handleKeyDown"
           />
         </div>
-        <button style="background-color: black;" type="submit">登录</button>
+        <button style="background-color: black" type="submit">登录</button>
       </form>
     </div>
   </div>
@@ -34,15 +36,18 @@
 import { ref } from "vue";
 import axios from "axios";
 import { useRouter } from "vue-router";
+import { ElMessage } from "element-plus";
 
 const router = useRouter();
-const access_token = ref('');
+const access_token = ref("");
 
 // 登录表单
 const loginForm = ref({
   username: "",
-  password: ""
+  password: "",
 });
+
+const errorMsg = ref('');
 
 // 登录方法
 const handleLogin = async () => {
@@ -51,23 +56,39 @@ const handleLogin = async () => {
     return;
   }
   const formData = new URLSearchParams();
-  formData.append('username', loginForm.value.username);
-  formData.append('password', loginForm.value.password);
+  formData.append("username", loginForm.value.username);
+  formData.append("password", loginForm.value.password);
 
   try {
-    const response = await axios.post('/api/v1/login/access-token', formData, {
+    const response = await axios.post("/api/v1/login/access-token", formData, {
       headers: {
-        'Content-Type': 'application/x-www-form-urlencoded'
-      }
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
     });
 
     if (response.status === 200 && response.data.access_token) {
       access_token.value = response.data.access_token;
-      localStorage.setItem('access_token', access_token.value);
-      router.push('/'); // 跳转到首页
+      localStorage.setItem("access_token", access_token.value);
+      router.push("/"); // 跳转到首页
     }
   } catch (error) {
     console.error(error);
+    
+    if (error.response) {
+      const status = error.response.status;
+      const detail = error.response.data?.detail || error.response.data?.error;
+      if (status === 401) {
+        errorMsg.value = "用户名或密码错误！";
+      } else if (status === 400 || status === 422) {
+        errorMsg.value = detail || "请求参数错误！";
+        console.log(errorMsg.value)
+      } else if (status === 429) {
+        errorMsg.value = "请求太频繁，请稍后重试！";
+      } else if (status >= 500) {
+        errorMsg.value = "服务器错误，请稍后重试！";
+      }
+    }
+    ElMessage.warning(errorMsg.value);
   }
 };
 
@@ -89,14 +110,14 @@ const handleKeyDown = (e) => {
 }
 
 /* logo */
-.logo{
-    z-index: 999;
+.logo {
+  z-index: 999;
 }
-.logo img{
-    width: 100px;
-    height: 100px;
-    border-radius: 50%;
-    margin-bottom: 0;
+.logo img {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  margin-bottom: 0;
 }
 
 /* 品牌名样式 */
@@ -114,7 +135,7 @@ const handleKeyDown = (e) => {
   padding: 2rem;
   background: #fff;
   border-radius: 12px;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
   text-align: center;
 }
 
