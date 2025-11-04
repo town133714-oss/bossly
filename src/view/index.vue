@@ -1959,7 +1959,7 @@ const handleSubmit2 = async () => {
   // 重置思考状态
   isThinking.value = false;
   thinkContent.value = "";
-
+  showRecommendedDialog.value = false
   const latestFeedback = buildFeedbackArray();
 
   clearInterval(typingInterval);
