@@ -172,10 +172,10 @@
         effect="dark"
         placement="top"
         :content="originalUserTask"
-        :enterable="true"
+        :enterable="true"   
       >
         <div class="prompt-top">
-          BOSSLY接收到的信号：{{ truncatedOriginalUserTask }}
+          {{ truncatedOriginalUserTask }}
         </div>
       </el-tooltip>
 
@@ -296,7 +296,7 @@
               @keydown.enter.exact.prevent="handleNewline"
               rows="4"
             ></textarea>
-            <button class="send-button" @click="handleSubmit">
+            <button class="send-button" :class="{ active: isFirstButtonActive }"  @click="handleSubmit">
               <el-icon>
                 <Position />
               </el-icon>
@@ -317,7 +317,7 @@
               @keydown.enter.exact.prevent="handleNewline2"
               rows="4"
             ></textarea>
-            <button class="send-button" @click="handleSubmit2">
+            <button class="send-button" :class="{ active: isSecondButtonActive }" @click="handleSubmit2">
               <el-icon>
                 <Position />
               </el-icon>
@@ -564,7 +564,7 @@ const processNextChunk = () => {
     clearInterval(typingInterval);
   }
 
-  // 开始新的打字机效果
+  // 开始打字机效果
   typingInterval = setInterval(() => {
     if (currentTypingIndex.value < currentTypingChunk.value.length) {
       // 逐个字符添加到思考内容
@@ -2239,7 +2239,7 @@ const handleStreaming = async () => {
                   .substring(thinkStartIdx + thinkStartMarker.length)
                   .trim();
 
-                // 如果还没有开始打字，或者有新的内容，更新打字机
+                // 如果还没有开始打字，或者有内容，更新打字机
                 if (currentThinkContent && !isTyping.value) {
                   startSegmentedTyping(currentThinkContent);
                 }
@@ -2497,6 +2497,19 @@ const truncatedOriginalUserTask = computed(() => {
     ? originalUserTask.value.substring(0, 50) + "..."
     : originalUserTask.value;
 });
+
+// 计算第一个按钮是否激活（有输入内容）
+const isFirstButtonActive = computed(() => {
+  return askText.value.trim() !== "";
+});
+
+// 计算第二个按钮是否激活（有输入内容或反馈数据）
+const isSecondButtonActive = computed(() => {
+  return askText2.value.trim() !== "" || 
+         feedbackData.value.agree.length > 0 ||
+         feedbackData.value.disagree.length > 0 ||
+         feedbackData.value.feedback.length > 0;
+});
 </script>
 
 
@@ -2711,6 +2724,12 @@ p {
   z-index: 10;
 }
 
+/* 激活状态的按钮样式（与hover状态相同） */
+.send-button.active {
+  background: #3367d6;
+  transform: scale(0.95);
+}
+
 .send-button:hover {
   background: #3367d6;
   transform: scale(0.95);
@@ -2777,12 +2796,18 @@ p {
 .prompt-top {
   margin: 2% auto;
   text-align: center;
-  width: 50%;
+  width: 80%;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+  
+  /* 字体样式 */
+  font-size: 16px;
+  font-weight: 600;
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  letter-spacing: 0.5px;
 }
 
 /* 内容显示，精确匹配 input-section 的 max-width (80%)，并基于主内容宽度居中；with-sidebar 时动态调整 */
@@ -3593,6 +3618,16 @@ p {
     right: 12px;
     width: 28px;
     height: 28px;
+  }
+
+  .send-button.active {
+    background: #3367d6;
+    transform: scale(0.92);
+  }
+  
+  .send-button:hover {
+    background: #3367d6;
+    transform: scale(0.92);
   }
 
   .main-content.with-left-sidebar .send-button {
