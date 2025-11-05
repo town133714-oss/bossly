@@ -99,7 +99,7 @@
 
         <!-- POP按钮 -->
         <div class="pop-button" @click.stop="toggleLeftSidebar">
-          <span>PL</span>
+          <span>BOSSLY  </span>
         </div>
 
         <!-- 新建按钮 -->
@@ -115,49 +115,22 @@
           <span v-if="showLeftSidebar" class="button-text">新建</span>
         </div>
 
-        <!-- 历史按钮 -->
+        <!-- 优秀指令按钮 -->
         <div class="history-button">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
             <path
-              d="M10 18C14.4183 18 18 14.4183 18 10C18 5.58172 14.4183 2 10 2C5.58172 2 2 5.58172 2 10C2 14.4183 5.58172 18 10 18Z"
-              stroke="currentColor"
-              stroke-width="2"
+              d="M10 1L12.09 6.26L18 7L13.5 11.74L15.09 17.26L10 14.5L4.91 17.26L6.5 11.74L2 7L7.91 6.26L10 1Z"
+              fill="currentColor"
             />
             <path
-              d="M10 6V10L13 13"
+              d="M10 18C14.4183 18 18 14.4183 18 10C18 5.58172 14.4183 2 10 2C5.58172 2 2 5.58172 2 10C2 14.4183 5.58172 18 10 18Z"
               stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+              stroke-width="1"
+              fill="none"
+              opacity="0.3"
             />
           </svg>
-          <span v-if="showLeftSidebar" class="button-text">历史</span>
-        </div>
-
-        <!-- 对话列表 -->
-        <div v-if="showLeftSidebar" class="chat-list-container">
-          <div class="chat-list-header">
-            <span class="chat-list-title">对话列表</span>
-          </div>
-          <el-menu
-            :default-active="activeChatId"
-            class="chat-list-menu"
-            @select="handleChatSelect"
-          >
-            <el-menu-item
-              v-for="chat in chatList"
-              :key="chat.id"
-              :index="chat.id"
-              class="chat-item"
-            >
-              <el-icon>
-                <ChatDotRound />
-              </el-icon>
-              <span class="chat-title">
-                {{ chat.title || "新会话" }}
-              </span>
-            </el-menu-item>
-          </el-menu>
+          <span v-if="showLeftSidebar" class="button-text">优秀指令</span>
         </div>
 
         <!-- 用户头像 -->
@@ -202,7 +175,7 @@
         :enterable="true"
       >
         <div class="prompt-top">
-          Brainding接收到的信号：{{ truncatedOriginalUserTask }}
+          BOSSLY接收到的信号：{{ truncatedOriginalUserTask }}
         </div>
       </el-tooltip>
 
@@ -312,7 +285,7 @@
           <div class="brainprompt-subtitle">
             专治AI智障的暴力引擎，当你第17次向CHATGPT解释“不是这个意思”时…兄弟，该使用我们的产品了
           </div>
-          <label class="input-label">BRAINDING:</label>
+          <label class="input-label">Bossly:</label>
           <div class="input-wrapper">
             <textarea
               class="main-input"
@@ -337,7 +310,7 @@
           <div class="input-wrapper">
             <textarea
               class="main-input"
-              placeholder="向promptLab输入你的奇思妙想！"
+              placeholder="请看看：任务指令是否符合您的预期。欢迎对任何部分（认可、不认可或反馈）直接标记或写下您的感受。"
               v-model="askText2"
               ref="textareaRef2"
               @input="adjustHeight2"
@@ -891,7 +864,7 @@ const showFeedbackInputRecommended = (defaultReason = "") => {
   inputReasonRecommended.value = defaultReason; // 设置默认理由
 
   // 只有反馈类型才自动聚焦
-  if (currentFeedbackType.value === 'feedback') {
+  if (currentFeedbackType.value === "feedback") {
     nextTick(() => {
       if (feedbackInputRecommended.value) {
         feedbackInputRecommended.value.focus();
@@ -907,9 +880,11 @@ const showFeedbackInputRecommended = (defaultReason = "") => {
 // 处理推荐内容输入框点击事件
 const handleRecommendedInputClick = () => {
   // 只有当输入框有默认内容时才清空
-  if (inputReasonRecommended.value && 
-      (inputReasonRecommended.value === "认可这段内容" || 
-       inputReasonRecommended.value === "不认可这段内容")) {
+  if (
+    inputReasonRecommended.value &&
+    (inputReasonRecommended.value === "认可这段内容" ||
+      inputReasonRecommended.value === "不认可这段内容")
+  ) {
     inputReasonRecommended.value = "";
   }
 };
@@ -934,120 +909,6 @@ const history = ref([]);
 
 // 等待状态
 const isLoading = ref(false);
-
-// 对话列表
-const chatList = ref([]);
-
-// 当前对话ID
-const activeChatId = ref("");
-
-// 当前对话内容
-const activeContent = ref([]);
-
-const getChatlist = async () => {
-  try {
-    const createResponse = await axios.get("/api/v1/chat/", {
-      headers: { Authorization: `Bearer ${access_token.value}` },
-    });
-    if (createResponse.status === 200) {
-      chatList.value = createResponse.data.data;
-    }
-  } catch (e) {
-    console.log("查找对话失败", e);
-    ElMessage.error("查找对话失败");
-    return;
-  }
-};
-
-// 处理对话选择
-const handleChatSelect = async (index) => {
-  ChatId.value = index;
-  localStorage.setItem("chatId", ChatId.value);
-  console.log("选中的对话ID:", ChatId.value);
-  try {
-    const createResponse = await axios.get(
-      `/api/v1/chat/${ChatId.value}/message`,
-      { headers: { Authorization: `Bearer ${access_token.value}` } }
-    );
-
-    if (createResponse.status === 200) {
-      activeContent.value = createResponse.data;
-      console.log("获取到的对话内容:", activeContent.value.data);
-      // 获取最近一条数据（最后一条）
-      const latestMessage =
-        activeContent.value[activeContent.value.data.length - 1];
-      console.log(latestMessage);
-      if (latestMessage && latestMessage.content) {
-        try {
-          // 解析content字段的JSON字符串
-          const contentData = JSON.parse(latestMessage.content);
-          console.log("解析后的内容数据:", contentData);
-
-          // 提取prompt字段（包含markdown内容）
-          let promptContent = contentData.prompt || contentData.propmt || "";
-
-          if (promptContent) {
-            // 分离主内容和推荐内容
-            const recommendedMarker = "[[ ## recommended ## ]]";
-            const recommendedIndex = promptContent.indexOf(recommendedMarker);
-
-            if (recommendedIndex !== -1) {
-              // 分离主内容和推荐内容
-              const mainContent = promptContent
-                .substring(0, recommendedIndex)
-                .trim();
-              const recommendedPart = promptContent
-                .substring(recommendedIndex + recommendedMarker.length)
-                .trim();
-
-              // 清理推荐内容中的completed标记
-              const completedIndex = recommendedPart.indexOf(
-                "[[ ## completed ## ]]"
-              );
-              const finalRecommended =
-                completedIndex !== -1
-                  ? recommendedPart.substring(0, completedIndex).trim()
-                  : recommendedPart;
-
-              // 更新主内容
-              Content.value = mainContent;
-              highlightedContent.value = renderHighlightedText();
-
-              // 更新推荐内容
-              if (finalRecommended) {
-                recommendedContent.value = finalRecommended;
-                highlightedRecommended.value = renderHighlightedRecommended();
-                showRecommendedDialog.value = true;
-              } else {
-                recommendedContent.value = "";
-                highlightedRecommended.value = "";
-                showRecommendedDialog.value = false;
-              }
-            } else {
-              // 没有推荐内容，全部作为主内容
-              Content.value = promptContent;
-              highlightedContent.value = renderHighlightedText();
-              recommendedContent.value = "";
-              highlightedRecommended.value = "";
-              showRecommendedDialog.value = false;
-            }
-            ElMessage.success("对话内容加载成功");
-          } else {
-            ElMessage.warning("该对话没有可显示的内容");
-          }
-        } catch (parseError) {
-          console.error("解析内容JSON失败:", parseError);
-          ElMessage.error("解析对话内容失败");
-        }
-      } else {
-        ElMessage.warning("该对话没有内容");
-      }
-    }
-  } catch (e) {
-    console.log("查找单轮对话失败", e);
-    ElMessage.error("查找单轮对话失败");
-  }
-};
 
 // 从历史记录中提取推荐内容
 const extractRecommended = () => {
@@ -1196,7 +1057,6 @@ onMounted(() => {
     highlightedRecommended.value = renderHighlightedRecommended();
   });
   access_token.value = localStorage.getItem("access_token");
-  getChatlist();
   clearInterval(typingInterval);
 });
 
@@ -1877,9 +1737,9 @@ const closeInputBoxRecommended = () => {
 
 // 提交反馈函数 (主内容)
 const submitFeedbackMain = () => {
-    if (!inputReasonMain.value || inputReasonMain.value.trim() === '') {
+  if (!inputReasonMain.value || inputReasonMain.value.trim() === "") {
     // 没有输入内容，可以给用户提示
-    ElMessage.warning('请输入反馈内容');
+    ElMessage.warning("请输入反馈内容");
     feedbackInputMain.value?.focus();
     return;
   }
@@ -1918,15 +1778,21 @@ const submitFeedbackRecommended = () => {
     ElMessage.warning("请先选择反馈类型");
     return;
   }
-  
+
   // 如果是反馈类型，必须输入内容
-  if (currentFeedbackType.value === 'feedback') {
-    if (!inputReasonRecommended.value || inputReasonRecommended.value.trim() === '') {
-      ElMessage.warning('请输入反馈内容');
-      
+  if (currentFeedbackType.value === "feedback") {
+    if (
+      !inputReasonRecommended.value ||
+      inputReasonRecommended.value.trim() === ""
+    ) {
+      ElMessage.warning("请输入反馈内容");
+
       // 确保输入框存在并聚焦
       nextTick(() => {
-        if (feedbackInputRecommended.value && feedbackInputRecommended.value.focus) {
+        if (
+          feedbackInputRecommended.value &&
+          feedbackInputRecommended.value.focus
+        ) {
           feedbackInputRecommended.value.focus();
         }
       });
@@ -1987,7 +1853,7 @@ const handleSubmit2 = async () => {
   localStorage.removeItem("recommendedContent");
   localStorage.setItem("showRecommendedDialog", JSON.stringify(false));
   // 强制清空
-  await nextTick()
+  await nextTick();
 
   const latestFeedback = buildFeedbackArray();
 
@@ -2277,7 +2143,7 @@ const handleStreaming = async () => {
         isThinking.value = false;
         ElMessage.warning("请求超时，请稍后重试");
         reject(new Error("SSE连接超时"));
-      }, 600000);
+      }, 60000);
     };
 
     eventSource.onmessage = (event) => {
@@ -2289,7 +2155,7 @@ const handleStreaming = async () => {
           isThinking.value = false;
           ElMessage.warning("请求超时，请稍后重试");
           reject(new Error("SSE连接超时"));
-        }, 600000);
+        }, 60000);
       }
 
       if (event.data === "[DONE]") {
@@ -2626,10 +2492,13 @@ watch(originalUserTask, (newVal) => {
 
 // 用于展示截断的内容
 const truncatedOriginalUserTask = computed(() => {
-  if (!originalUserTask.value) return '';
-  return originalUserTask.value.length > 50 ? originalUserTask.value.substring(0, 50) + '...' : originalUserTask.value;
+  if (!originalUserTask.value) return "";
+  return originalUserTask.value.length > 50
+    ? originalUserTask.value.substring(0, 50) + "..."
+    : originalUserTask.value;
 });
 </script>
+
 
 <style scoped>
 * {
@@ -3645,90 +3514,6 @@ p {
   100% {
     opacity: 0;
   }
-}
-
-/* 对话列表容器 */
-.chat-list-container {
-  flex: 1;
-  width: 100%;
-  overflow-y: auto;
-  margin: 10px 0;
-  max-height: calc(100vh - 300px);
-  padding: 10px;
-  /* 隐藏滚动条 */
-  -ms-overflow-style: none;
-  /* IE and Edge */
-  scrollbar-width: none;
-  /* Firefox */
-}
-
-.chat-list-container::-webkit-scrollbar {
-  display: none;
-  /* Chrome, Safari and Opera */
-}
-
-/* 对话列表标题 */
-.chat-list-header {
-  padding: 10px 5px;
-  border-bottom: 1px solid #3a3b3f;
-  margin-bottom: 10px;
-}
-
-.chat-list-container.expanded {
-  padding: 0 10px;
-}
-
-.chat-list-title {
-  font-size: 12px;
-  color: #a9aaad;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-/* 对话列表菜单 */
-.chat-list-menu {
-  border: none;
-  background-color: transparent;
-}
-
-.chat-list-menu .el-menu-item {
-  height: 40px;
-  margin: 2px 0;
-  border-radius: 6px;
-  color: #a9aaad;
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-}
-
-.chat-list-menu .el-menu-item:hover {
-  background-color: #2d2f34;
-  color: #ffffff;
-}
-
-.chat-list-menu .el-menu-item.is-active {
-  background-color: #4285f4;
-  color: #ffffff;
-}
-
-/* 对话标题 */
-.chat-title {
-  font-size: 12px;
-  margin-left: 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 150px;
-}
-
-/* 对话图标（收起状态） */
-.chat-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
 }
 
 /* 响应式设计 */
