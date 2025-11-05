@@ -1,6 +1,7 @@
 import { createRouter,createWebHistory } from "vue-router";
 import Index from '../view/index.vue'
 import login from "../view/login.vue";
+import Chat from "../view/chat.vue";
 const routes = [
     {
         path: "/",
@@ -13,6 +14,12 @@ const routes = [
         name: "Login",
         component: login,
         meta: { requiresAuth: false } // 不需要认证
+    },
+    {
+        path: "/chat",
+        name: "Chat",
+        component: Chat,
+        meta: { requiresAuth: true } // 标记此路由需要认证
     }
 ]
 const router = createRouter({
@@ -20,7 +27,7 @@ const router = createRouter({
     routes,
 });
 
-// 全局错误处理（新增）
+// 全局错误处理
 const handleApiError = (error) => {
     if (error?.response?.status === 422 || error?.response?.status === 403 || error?.response?.status === 401) { // 识别Token失效错误
         localStorage.removeItem('access_token');

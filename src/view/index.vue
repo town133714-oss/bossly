@@ -99,7 +99,7 @@
 
         <!-- POP按钮 -->
         <div class="pop-button" @click.stop="toggleLeftSidebar">
-          <span>BOSSLY  </span>
+          <span>BOSSLY</span>
         </div>
 
         <!-- 新建按钮 -->
@@ -909,6 +909,9 @@ const history = ref([]);
 
 // 等待状态
 const isLoading = ref(false);
+
+// 是否进行bossly生成
+
 
 // 从历史记录中提取推荐内容
 const extractRecommended = () => {
@@ -2899,7 +2902,6 @@ p {
   background-color: #4285f4;
   color: white;
   padding: 12px 10px;
-  border-radius: 8px;
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
@@ -2953,9 +2955,8 @@ p {
 }
 
 .avatar-circle {
-  width: 50px;
-  height: 50px;
-  background-color: #4a4a4a;
+  width: 35px;
+  height: 35px;
   border-radius: 25%;
   display: flex;
   align-items: center;
@@ -2967,6 +2968,10 @@ p {
 .avatar-circle:hover {
   background-color: #5a5a5a;
   transform: scale(1.05);
+}
+
+.sidebar.expanded .pop-button {
+  border-radius: 8px;
 }
 
 .sidebar.expanded .new-button,
