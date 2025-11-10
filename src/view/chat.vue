@@ -2176,7 +2176,7 @@ const handleStreaming = async () => {
           isThinking.value = false;
           ElMessage.warning("请求超时，请稍后重试");
           reject(new Error("SSE连接超时"));
-        }, 60000);
+        }, 600000);
       }
 
       if (event.data === "[DONE]") {

@@ -2,6 +2,7 @@ import { createRouter,createWebHistory } from "vue-router";
 import Index from '../view/index.vue'
 import login from "../view/login.vue";
 import Chat from "../view/chat.vue";
+import Ui from "../view/ui.vue";
 const routes = [
     {
         path: "/",
@@ -20,6 +21,12 @@ const routes = [
         name: "Chat",
         component: Chat,
         meta: { requiresAuth: true } // 标记此路由需要认证
+    },
+    {
+        path: "/ui",
+        name: "UI",
+        component: Ui,
+        meta: { requiresAuth: false } // 不需要认证
     }
 ]
 const router = createRouter({
