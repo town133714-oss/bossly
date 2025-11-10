@@ -282,9 +282,7 @@
                 @click="handleSubmit"
                 :disabled="isLoading"
               >
-                <el-icon>
-                  <Position />
-                </el-icon>
+                <svg t="1762756641465" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="10787" width="200" height="200"><path d="M512 1024c282.768 0 512-229.232 512-512C1024 229.232 794.768 0 512 0 229.232 0 0 229.232 0 512c0 282.768 229.232 512 512 512zM233.2 458.704l482.048-201.552a14.944 14.944 0 0 1 20.048 9.328 15.12 15.12 0 0 1 0.256 8.208l-120.064 481.92a15.04 15.04 0 0 1-17.36 11.12 14.976 14.976 0 0 1-6.768-3.2l-104.272-87.168a14.96 14.96 0 0 0-20.192 0.928l-53.472 53.632a14.976 14.976 0 0 1-25.568-10.608v-113.328a15.12 15.12 0 0 1 4.384-10.64l217.472-218.208-256.736 193.232a14.944 14.944 0 0 1-18.592-0.48l-105.008-87.76a15.04 15.04 0 0 1 3.84-25.44z" fill="#4285f4" p-id="10788"></path></svg>  
               </button>
             </div>
             </div>
@@ -378,15 +376,15 @@ const modelOptions = ref([
     value: "V1 标准版",
     title: "您的全能日常助手",
     subtitle: "V1 For Everyday Tasks",
-    appid: "111111111"
+    appid: "c148e204-8d28-49bb-82b1-d48987433ed5"
   },
   {
     value: "V2 深度思考版",
     title: "攻克复杂难题的智慧引擎",
     subtitle: "V2 For Complex Challenges",
-    appid: "222222222"
+    appid: "5bfab209-2591-418c-8084-ede581b16154"
   },
-  { value: "V3 极速版", title: "无缝流畅的即时知识助手", subtitle: "V3 For Instant Results",appid: "333333333" },
+  { value: "V3 极速版", title: "无缝流畅的即时知识助手", subtitle: "V3 For Instant Results",appid: "88ba2d62-d7de-4990-bb97-c73bd56ec5c4" },
 ]);
 
 // 计算属性，用于在按钮上显示 "2.5 Pro"
@@ -420,7 +418,9 @@ const onModelChange = () => {
   // 2. 检查是否找到了对象，然后打印其 appid
   if (currentModel) {
     App_id.value = currentModel.appid
-    console.log("切换模型的 AppID:", App_id.value);
+    localStorage.setItem("selectedAppId", App_id.value);
+    const a = localStorage.getItem("selectedAppId")
+    console.log("切换模型的 AppID:", a);
   } else {
     // 作为备用，如果没找到就打印提示
     console.log("未找到模型配置:", selectedModel.value);
@@ -818,6 +818,7 @@ p {
   width: 65%;
   -ms-overflow-style: none;
   scrollbar-width: none;
+  border: 1px solid #e5e5e5;
 }
 
 .input-container1::-webkit-scrollbar {
@@ -1016,7 +1017,6 @@ p {
   right: 8px;
   width: 30px;
   height: 30px;
-  background-color: #9c9c9c;
   border: none;
   border-radius: 50%;
   display: flex;
@@ -1024,34 +1024,23 @@ p {
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s ease;
-  color: #ffffff;
   z-index: 10;
+  opacity: 0.3;
 }
 
 .send-button.active {
-  background: #3367d6;
+  opacity: 1;
   transform: scale(0.95);
 }
 
 .send-button:hover:not(:disabled) {
-  background: #3367d6;
+  opacity: 1;
   transform: scale(0.95);
 }
 
 .send-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.send-button.deepseek-button {
-  border-radius: 25px; /* 椭圆形状 */
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
 }
 
 .input-controls .send-button {
@@ -1425,15 +1414,16 @@ p {
     right: 12px;
     width: 28px;
     height: 28px;
+    opacity: 0.3;
   }
 
   .send-button.active {
-    background: #3367d6;
+    opacity: 1;
     transform: scale(0.92);
   }
 
   .send-button:hover {
-    background: #3367d6;
+    opacity: 1;
     transform: scale(0.92);
   }
 

@@ -206,15 +206,15 @@
         >
           <el-button-group>
             <el-button
-              size="large"
+              size="small"
               type="info"
               :icon="CopyDocument"
               @click="copyContent"
               class="copy-button"
             >
             </el-button>
-            <el-button
-              size="middle"
+            <!-- <el-button
+              size="small"
               type="info"
               :icon="Select"
               @click="copyContent"
@@ -228,7 +228,7 @@
               @click="copyContent"
               class="copy-button"
             >
-            </el-button>
+            </el-button> -->
           </el-button-group>
         </div>
       </div>
@@ -438,7 +438,7 @@
       class="toggle-recommended-btn"
       @click="toggleRecommendedDialog"
       :icon="View"
-      >查看增强信息
+      >查看建议
     </el-button>
 
     <!-- 右侧推荐内容面板 -->
@@ -961,6 +961,13 @@ const extractRecommended = () => {
 };
 
 onMounted(() => {
+  // 从本地存储中读取 App_id 并赋值
+  const savedAppId = localStorage.getItem("selectedAppId");
+  if (savedAppId) {
+    app_id.value = savedAppId;
+    console.log(`App_id 已从本地存储加载: ${app_id.value}`);
+  }
+
   const savedFeedbackHistory = localStorage.getItem("feedbackHistory");
   if (savedFeedbackHistory) {
     feedbackHistory.value = JSON.parse(savedFeedbackHistory);
@@ -3061,6 +3068,12 @@ p {
   transition: all 0.2s ease;
 }
 
+.copy-button :deep(.el-icon) {
+  font-size: 20px;
+  width: 16px;
+  height: 16px;
+}
+
 .copy-button:hover {
   background-color: #dbdbdb;
   color: black;
@@ -3302,24 +3315,26 @@ p {
 
 .toggle-recommended-btn {
   position: fixed;
-  top: 100px;
-  right: calc(10vw);
+  top: 140px;
+  right: calc(17vw);
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: 5%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   z-index: 99;
   transition: all 0.3s;
-  border: none;
+  border: 1px dashed #000000;
+  width: 100px;
+  height: 35px;
   color: #666;
 }
 
 .toggle-recommended-btn:hover {
   background-color: white;
-  transform: scale(1.1);
+  /* transform: scale(1.1); */
 }
 
 /* 当有 sidebar 时，调整按钮位置以匹配缩小后的 promptContent */
@@ -3360,7 +3375,6 @@ p {
 /* 推荐预览样式 */
 .recommended-preview {
   padding: 20px;
-  background: #f9f9f9;
   border-radius: 8px;
   line-height: 1.6;
   padding-bottom: 100px;
@@ -3681,15 +3695,16 @@ p {
     right: 12px;
     width: 28px;
     height: 28px;
+    opacity: 0.3;
   }
 
   .send-button.active {
-    background: #3367d6;
+    opacity: 1;
     transform: scale(0.92);
   }
 
   .send-button:hover {
-    background: #3367d6;
+    opacity: 1;
     transform: scale(0.92);
   }
 
