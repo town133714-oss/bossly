@@ -15,7 +15,7 @@
           <div class="chat-header-text">
             <span class="eyebrow-label">Bossly Copilot Studio</span>
             <h2>专注你的实时对话</h2>
-            </div>
+          </div>
           <div class="chat-header-meta">
             <span class="model-chip">{{ selectedModel }}</span>
           </div>
@@ -198,8 +198,8 @@
       }"
     >
       <div v-if="!submitted && messages.length === 0" class="input-hero">
-        <h1>Bossly Copilot Studio</h1>
-        <p>一句话讲清任务，实时对话随即展开</p>
+        <h1 style="font-size: 40px;margin-bottom: 20px;">Bossly Copilot Studio</h1>
+        <p style="max-width: 555px;margin: 0 auto; font-size: 16px; color: rgba(152, 152, 157, 1);">专治AI智障的暴力引擎，当你第17次向ChatGPT解释"不是这个意思"时…兄弟，该使用我们的产品了</p>
       </div>
 
       <transition name="fade-move">
@@ -212,7 +212,7 @@
                   ? '你希望通过AI解决一个怎样的工作请告诉我（例：我想整理周报/我想完成一个xxx的任务）'
                   : '继续对话...'
               "
-              v-model="askText"
+              v-model.trim="askText"
               ref="textareaRef1"
               @input="adjustHeight"
               @keydown.ctrl.enter.prevent="handleSubmit"
@@ -300,10 +300,6 @@
                     </div>
                   </div>
                 </transition>
-                <span class="live-indicator inline">
-                  <span class="dot"></span>
-                  服务已就绪
-                </span>
               </div>
 
               <div class="control-right">
@@ -360,7 +356,7 @@
                   ? '已进入指令确认模式'
                   : '请看看：任务指令是否符合您的预期。'
               "
-              v-model="askText2"
+              v-model.trim="askText2"
               ref="textareaRef2"
               @input="adjustHeight2"
               @keydown.ctrl.enter.prevent="handleSubmit2"
@@ -369,10 +365,6 @@
 
             <div class="input-controls secondary-controls">
               <div class="control-left">
-                <span class="live-indicator inline">
-                  <span class="dot"></span>
-                  服务已就绪
-                </span>
                 <button
                   v-if="hasFeedback && !bosslyTick"
                   class="model-selector-trigger feedback-view-btn"
@@ -560,7 +552,8 @@ import { ElMessage, ElDialog, ElButton, ElInput } from "element-plus";
 // 移除未使用的 markdownUtils
 // import { parseMarkdown } from "../util/markdownUtils";
 import { Position, Star, Close } from "@element-plus/icons-vue";
-
+import { useRouter } from 'vue-router';
+const router = useRouter();
 // 左侧侧边栏状态
 const showLeftSidebar = ref(false);
 const showToggleHint = ref(false);
@@ -601,8 +594,6 @@ const access_token = ref("");
 // ChatId定义
 const ChatId = ref("");
 
-// --- 新增：反馈系统状态 ---
-
 // 高亮数据 (按消息索引存储)
 // 结构: { 0: [highlightObj1], 2: [highlightObj2, highlightObj3] }
 const messageHighlights = ref({});
@@ -631,14 +622,12 @@ const currentFeedbackType = ref(""); // 'agree', 'disagree', 'feedback'
 const feedbackInputRef = ref(null);
 const feedbackInputBoxRef = ref(null);
 
-// --- 结束：反馈系统状态 ---
-
 const quickPrompts = ref([
   {
     title: "整理周报",
     description: "提炼亮点 + 下一步",
     prompt:
-      "请帮我整理一份结构清晰的周报，包含【本周成果】【数据亮点】【下周计划】三段内容：",
+      "请帮我整理一份结构清晰的周报，包含本周成果数据亮点下周计划三段内容：",
   },
   {
     title: "客户邮件润色",
@@ -649,8 +638,7 @@ const quickPrompts = ref([
   {
     title: "方案拆解",
     description: "明确步骤和风险",
-    prompt:
-      "我有一个任务需要拆解，请根据描述输出【目标】【关键步骤】【风险提示】：",
+    prompt: "我有一个任务需要拆解，请根据描述输出目标关键步骤风险提示：",
   },
 ]);
 
@@ -675,8 +663,6 @@ const modelOptions = ref([
     appid: "88ba2d62-d7de-4990-bb97-c73bd56ec5c4",
   },
 ]);
-
-// --- 新增：反馈相关计算属性和函数 ---
 
 // 计算属性：是否有反馈
 const hasFeedback = computed(() => {
@@ -740,7 +726,6 @@ const getGlobalOffset = (container, node, offset) => {
 };
 
 // 渲染高亮消息
-// ** 修正：移除了 parseMarkdown，直接使用 rawContent **
 const renderHighlightedMessage = (rawContent, messageIndex) => {
   const highlights = messageHighlights.value[messageIndex] || [];
   if (!rawContent) return "";
@@ -751,34 +736,42 @@ const renderHighlightedMessage = (rawContent, messageIndex) => {
   }
 
   try {
-    const container = document.createElement("div");
-    // ** 修正：使用 rawContent (即 message.content) 作为基础 HTML **
-    container.innerHTML = rawContent;
-
-    const textNodes = [];
-    const walker = document.createTreeWalker(
-      container,
-      NodeFilter.SHOW_TEXT,
-      null,
-      false
-    );
-    let cur;
-    while ((cur = walker.nextNode())) {
-      textNodes.push(cur);
-    }
-
-    let totalOffset = 0;
-    const offsets = textNodes.map((node) => {
-      const start = totalOffset;
-      totalOffset += node.textContent.length;
-      return { node, start, end: start + node.textContent.length };
-    });
-
+    // 1. 获取所有高亮，并按开始位置倒序排序
     const sortedHighlights = [...highlights].sort(
       (a, b) => b.startOffset - a.startOffset
     );
 
+    // 2. 将原始HTML作为“正在处理”的HTML
+    let processedHtml = rawContent;
+
+    // 3. 遍历每一个高亮
     for (const hl of sortedHighlights) {
+      // 4. 为这一个高亮创建临时的DOM容器并加载上一步处理过的HTML (processedHtml)
+      const container = document.createElement("div");
+      container.innerHTML = processedHtml;
+
+      // 5. 重新计算当前DOM状态下的所有文本节点和偏移量
+      const textNodes = [];
+      const walker = document.createTreeWalker(
+        container,
+        NodeFilter.SHOW_TEXT,
+        null,
+        false
+      );
+      let cur;
+      while ((cur = walker.nextNode())) {
+        textNodes.push(cur);
+      }
+
+      let totalOffset = 0;
+      const offsets = textNodes.map((node) => {
+        const start = totalOffset;
+        totalOffset += node.textContent.length;
+        return { node, start, end: start + node.textContent.length };
+      });
+      // ----------------------------------------------------
+
+      // 6. 找到当前高亮 (hl) 对应的节点范围
       const startIndex = offsets.findIndex(
         (o) => hl.startOffset >= o.start && hl.startOffset < o.end
       );
@@ -786,42 +779,49 @@ const renderHighlightedMessage = (rawContent, messageIndex) => {
         (o) => hl.endOffset > o.start && hl.endOffset <= o.end
       );
 
-      if (startIndex === -1 || endIndex === -1) continue;
+      // 7. 如果找到了，应用高亮 (这部分逻辑与你原有的相同)
+      if (startIndex !== -1 && endIndex !== -1) {
+        for (let i = endIndex; i >= startIndex; i--) {
+          const { node, start: nodeGlobalStart } = offsets[i];
+          const parent = node.parentNode;
+          if (!parent) continue;
 
-      for (let i = endIndex; i >= startIndex; i--) {
-        const { node, start: nodeGlobalStart } = offsets[i];
-        const parent = node.parentNode;
-        if (!parent) continue;
+          const localStart =
+            i === startIndex ? hl.startOffset - nodeGlobalStart : 0;
+          const localEnd =
+            i === endIndex
+              ? hl.endOffset - nodeGlobalStart
+              : node.textContent.length;
 
-        const localStart =
-          i === startIndex ? hl.startOffset - nodeGlobalStart : 0;
-        const localEnd =
-          i === endIndex
-            ? hl.endOffset - nodeGlobalStart
-            : node.textContent.length;
+          const text = node.textContent;
+          const before = text.slice(0, localStart);
+          const middle = text.slice(localStart, localEnd);
+          const after = text.slice(localEnd);
 
-        const text = node.textContent;
-        const before = text.slice(0, localStart);
-        const middle = text.slice(localStart, localEnd);
-        const after = text.slice(localEnd);
+          const frag = document.createDocumentFragment();
+          if (before.length > 0)
+            frag.appendChild(document.createTextNode(before));
 
-        const frag = document.createDocumentFragment();
-        if (before.length > 0)
-          frag.appendChild(document.createTextNode(before));
+          const span = document.createElement("span");
+          span.className = `highlight-${hl.type}`;
+          span.setAttribute("data-highlight-id", hl.id);
+          span.appendChild(document.createTextNode(middle));
+          frag.appendChild(span);
 
-        const span = document.createElement("span");
-        span.className = `highlight-${hl.type}`;
-        span.setAttribute("data-highlight-id", hl.id);
-        span.appendChild(document.createTextNode(middle));
-        frag.appendChild(span);
+          if (after.length > 0)
+            frag.appendChild(document.createTextNode(after));
 
-        if (after.length > 0) frag.appendChild(document.createTextNode(after));
-
-        parent.replaceChild(frag, node);
+          parent.replaceChild(frag, node);
+        }
       }
+
+      // 8. 关键: 将修改后的DOM序列化，存回 processedHtml
+      //    以便下一次循环 (处理上一个高亮) 时使用
+      processedHtml = container.innerHTML;
     }
 
-    return container.innerHTML;
+    // 9. 返回处理完所有高亮后的最终HTML
+    return processedHtml;
   } catch (e) {
     console.error("渲染高亮失败:", e);
     return rawContent; // 失败时回退到原始HTML
@@ -829,7 +829,6 @@ const renderHighlightedMessage = (rawContent, messageIndex) => {
 };
 
 // 文本选择处理
-// ** 修正：处理 startContainer 是 Text Node 的情况 **
 const handleTextSelection = async () => {
   const selection = window.getSelection();
   if (!selection.toString().trim()) {
@@ -839,7 +838,6 @@ const handleTextSelection = async () => {
 
   const range = selection.getRangeAt(0);
 
-  // --- 关键修正 ---
   // 检查 startContainer 是否为文本节点 (Node.TEXT_NODE === 3)
   // 如果是，获取其父元素，否则直接使用该节点
   let containerNode = range.startContainer;
@@ -848,7 +846,6 @@ const handleTextSelection = async () => {
   }
   // 现在 containerNode 必定是一个 Element，可以安全调用 .closest()
   const messageTextElement = containerNode.closest(".message-text");
-  // --- 修正结束 ---
 
   // 确保选择在 .message-text 内部
   if (
@@ -992,8 +989,7 @@ const saveFeedbackToLocalStorage = () => {
 const submitFeedback = () => {
   if (!currentFeedbackType.value || !selectedTextInfo.value) return;
 
-  const { text, startOffset, endOffset, messageIndex } =
-    selectedTextInfo.value;
+  const { text, startOffset, endOffset, messageIndex } = selectedTextInfo.value;
   const type = currentFeedbackType.value;
   let reason = feedbackInputReason.value;
 
@@ -1079,8 +1075,6 @@ const adjustFeedbackHeight = () => {
   el.style.height = `${el.scrollHeight}px`;
 };
 
-// --- 结束：反馈相关函数 ---
-
 // 计算属性，用于在按钮上显示 "版本"
 const selectedModelLabel = computed(() => {
   const model = modelOptions.value.find((m) => m.value === selectedModel.value);
@@ -1128,8 +1122,10 @@ const handleUpgradeClick = () => {
 
 // 点击跳转Bossly
 const handlePromptRun = () => {
-  console.log("执行 Prompt Run 逻辑");
-  // 在这里添加执行指令的 API 调用逻辑
+  const task = localStorage.getItem('full_task_description');
+  if(task!==null){
+    router.push('/chat');
+  }
 };
 
 // 点击外部关闭菜单
@@ -1275,12 +1271,14 @@ const adjustHeight2 = () => {
 // 提交函数，添加对话功能
 const handleSubmit = async () => {
   if (!askText.value.trim() || isLoading.value) return;
-  const currentPrompt = askText.value.trim();
+  const processedPrompt = askText.value.replace(/\n/g, "");
+  const currentPrompt = processedPrompt.trim();
   submitted.value = true;
   isLoading.value = true;
-  // 添加用户消息到对话
-  addMessage(askText.value, "user");
   askText.value = "";
+  // 添加用户消息到对话
+  addMessage(currentPrompt, "user");
+  
   const historyPayload = messages.value.slice();
 
   scrollToBottom(); // 滚动到新消息
@@ -1494,16 +1492,27 @@ const handleStreaming = (messageIndex) => {
 
 // 第二次提交（追问/指令确认）
 const handleSubmit2 = async () => {
-  if (!askText2.value.trim() || isLoading.value) return;
+  const processedText = askText2.value.replace(/\n/g, ""); 
+  const currentPrompt = processedText.trim(); // 1. 捕获当前用户输入
+  const hiddenFeedbackString = getHiddenFeedbackString();
+  // 拼接最终发送的消息： 用户可见内容 + 隐藏反馈字符串
+  const messageToSend = currentPrompt + hiddenFeedbackString;
+
+  if (messageToSend.trim() === "" || isLoading.value) return;
   if (bosslyTick.value) {
     bosslyTick.value = false;
     showPromptRunButton.value = false;
   }
-  const currentPrompt = askText2.value.trim(); // 1. 捕获当前用户输入
+
   isLoading.value = true; // 开启加载状态
   // 添加用户消息到对话
   addMessage(currentPrompt, "user"); // 2. 添加用户消息
   askText2.value = "";
+  // 清除所有反馈数据和高亮
+  messageHighlights.value = {};
+  feedbackData.value = { agree: [], disagree: [], feedback: [] };
+  localStorage.removeItem("messageHighlights");
+  localStorage.removeItem("feedbackData");
   // 创建历史副本
   const historyPayload = messages.value.slice();
 
@@ -1520,7 +1529,7 @@ const handleSubmit2 = async () => {
         `/api/v1/chat/${ChatId.value}/message/data`,
         {
           // 请求体
-          user_message: currentPrompt,
+          user_message: messageToSend,
           history: historyPayload,
         },
         {
@@ -1544,7 +1553,7 @@ const handleSubmit2 = async () => {
     ElMessage.error("追问提交失败");
     // messages.value[assistantMessageIndex].content = "抱歉，网络错误，请重试。";
   } finally {
-    // ...
+    isLoading.value = false;
   }
 };
 
@@ -1615,13 +1624,37 @@ const openPromptMarket = () => {
   // 可以在这里添加跳转逻辑
 };
 
+// 获取隐藏反馈字符串的函数
+const getHiddenFeedbackString = () => {
+  if (!hasFeedback.value) {
+    return "";
+  }
+
+  // 收集所有反馈数据
+  const allFeedback = {
+    agree: feedbackData.value.agree,
+    disagree: feedbackData.value.disagree,
+    feedback: feedbackData.value.feedback,
+  };
+
+  const feedbackJson = JSON.stringify(allFeedback);
+
+  // 使用特殊分隔符包裹，以供后端解析。
+  // 注意：在前后加上换行符 (\n)，避免与用户输入内容粘连。
+  return `\n||用户反馈内容开始::${feedbackJson}::结束||\n`;
+};
+
 // 计算属性
 const isFirstButtonActive = computed(() => {
   return askText.value.trim() !== "" && !isLoading.value;
 });
 
 const isSecondButtonActive = computed(() => {
-  return askText2.value.trim() !== "" && !isLoading.value;
+  // 检查是否有追问内容
+  const hasInput = askText2.value.trim() !== "";
+
+  // 按钮激活条件：有输入内容 OR 有标记反馈
+  return (hasInput || hasFeedback.value) && !isLoading.value;
 });
 
 // 监听 submitted 变化
@@ -1640,7 +1673,6 @@ watch(
 </script>
 
 <style scoped>
-/* --- 您原有的样式 (保持不变) --- */
 :global(*),
 :global(*::before),
 :global(*::after) {
@@ -1654,17 +1686,7 @@ watch(
   font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui,
     -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #f5f7ff;
-  background: radial-gradient(
-      circle at 12% 20%,
-      rgba(74, 108, 247, 0.25),
-      transparent 45%
-    ),
-    radial-gradient(
-      circle at 80% 0%,
-      rgba(255, 255, 255, 0.08),
-      transparent 55%
-    ),
-    #05060f;
+  background-color: black;
   display: flex;
   justify-content: center;
   -ms-overflow-style: none;
@@ -1715,15 +1737,8 @@ p {
   width: 100%;
   max-width: 1360px;
   height: 71vh;
-  background: linear-gradient(
-    145deg,
-    rgba(11, 16, 36, 0.95),
-    rgba(9, 12, 24, 0.85)
-  );
-  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 28px;
   padding: 32px;
-  box-shadow: 0 25px 60px rgba(6, 8, 19, 0.6);
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -1770,40 +1785,6 @@ p {
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(74, 108, 247, 0.12);
   font-size: 12px;
-}
-
-.live-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.live-indicator.inline {
-  padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(74, 108, 247, 0.4);
-  background: rgba(74, 108, 247, 0.15);
-  font-size: 11px;
-  margin-left: 10px;
-}
-
-.live-indicator .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #11c5a3;
-  position: relative;
-}
-
-.live-indicator .dot::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1px solid rgba(17, 197, 163, 0.5);
-  animation: pulse 1.6s infinite;
 }
 
 .messages-container {
@@ -1985,7 +1966,7 @@ p {
 
 .sidebar {
   width: 100px;
-  background: rgba(5, 7, 18, 0.85);
+  background: rgba(0,0,0,1);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding: 28px 12px;
   position: fixed;
@@ -2130,7 +2111,7 @@ p {
 .input-hero {
   text-align: center;
   max-width: 720px;
-  margin: 0 auto 150px;
+  margin: 150px auto 50px;
 }
 
 .input-hero h1 {
@@ -2154,7 +2135,7 @@ p {
 .input-container {
   width: 100%;
   max-width: 1360px;
-  background: rgba(5, 7, 18, 0.9);
+  background: rgba(255, 255, 255, 0.04);
   border-radius: 24px;
   padding: 8px 16px 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);

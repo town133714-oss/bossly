@@ -166,70 +166,66 @@
         </div>
       </div>
 
-      <el-tooltip
-        v-if="!isLoading && originalUserTask.trim()"
-        class="item"
-        effect="dark"
-        placement="top"
-        :content="originalUserTask"
-        :enterable="true"
-      >
-        <div class="prompt-top">
-          {{ truncatedOriginalUserTask }}
-        </div>
-      </el-tooltip>
-
-      <!-- 高亮内容容器 -->
-      <div
-        class="promptContent"
-        ref="contentRef"
-        @mouseup="handleTextSelection"
-      >
-        <div v-if="isThinking && thinkContent" class="think-content">
-          <div
-            class="think-text"
-            ref="thinkContentRef"
-            v-html="thinkContentWithCursor"
-          ></div>
-        </div>
-        <div v-if="!isThinking" v-html="highlightedContent"></div>
-
-        <div v-if="isLoading && !isThinking" class="loading-overlay">
-          <div class="loading-spinner">
-            <div class="spinner"></div>
-          </div>
-        </div>
-
+      <div class="task-card-container">
         <div
-          v-if="!isLoading && !isThinking && Content.trim()"
-          class="content-footer"
+          v-if="!isLoading && originalUserTask.trim()"
+          class="task-card-wrapper"
         >
-          <el-button-group>
-            <el-button
-              size="small"
-              type="info"
-              :icon="CopyDocument"
-              @click="copyContent"
-              class="copy-button"
+          <div class="task-card">
+            <!-- 卡片头部 -->
+            <div class="task-card-header">
+              <el-tooltip
+                effect="dark"
+                placement="top"
+                :content="originalUserTask"
+                :enterable="true"
+              >
+                <div class="task-title">{{ truncatedOriginalUserTask }}</div>
+              </el-tooltip>
+              <div class="header-actions">
+                <el-button
+                  size="small"
+                  type="info"
+                  :icon="CopyDocument"
+                  @click="copyContent"
+                  class="copy-btn"
+                >
+                  复制
+                </el-button>
+                <el-button
+                  v-if="recommendedContent"
+                  size="small"
+                  type="primary"
+                  @click="toggleRecommendedDialog"
+                  class="view-recommend-btn"
+                >
+                  查看建议
+                </el-button>
+              </div>
+            </div>
+
+            <!-- 卡片内容区 -->
+            <div
+              class="task-card-content"
+              ref="contentRef"
+              @mouseup="handleTextSelection"
             >
-            </el-button>
-            <!-- <el-button
-              size="small"
-              type="info"
-              :icon="Select"
-              @click="copyContent"
-              class="copy-button"
-            >
-            </el-button>
-            <el-button
-              size="small"
-              type="info"
-              :icon="CloseBold"
-              @click="copyContent"
-              class="copy-button"
-            >
-            </el-button> -->
-          </el-button-group>
+              <div v-if="isThinking && thinkContent" class="think-content">
+                <div
+                  class="think-text"
+                  ref="thinkContentRef"
+                  v-html="thinkContentWithCursor"
+                ></div>
+              </div>
+              <div v-if="!isThinking" v-html="highlightedContent"></div>
+
+              <div v-if="isLoading && !isThinking" class="loading-overlay">
+                <div class="loading-spinner">
+                  <div class="spinner"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -314,7 +310,7 @@
           <div class="input-wrapper">
             <textarea
               class="main-input"
-              placeholder="请看看：任务指令是否符合您的预期。欢迎对任何部分（认可、不认可或反馈）直接标记或写下您的感受。"
+              placeholder="对生成的指令有什么想法？输入您的整体反馈..."
               v-model="askText2"
               ref="textareaRef2"
               @input="adjustHeight2"
@@ -324,22 +320,48 @@
             <button
               class="send-button"
               :class="{ active: isSecondButtonActive }"
+              style="margin-right: 40px;"
+              @click="showFeedbackDialog"
+            >
+              <svg
+                t="1762756641465"
+                class="icon"
+                viewBox="0 0 1024 1024"
+                version="1.1"
+                xmlns="http://www.w3.org/2000/svg"
+                p-id="10787"
+                width="200"
+                height="200"
+              >
+                <path
+                  d="M512 1024c282.768 0 512-229.232 512-512C1024 229.232 794.768 0 512 0 229.232 0 0 229.232 0 512c0 282.768 229.232 512 512 512zM233.2 458.704l482.048-201.552a14.944 14.944 0 0 1 20.048 9.328 15.12 15.12 0 0 1 0.256 8.208l-120.064 481.92a15.04 15.04 0 0 1-17.36 11.12 14.976 14.976 0 0 1-6.768-3.2l-104.272-87.168a14.96 14.96 0 0 0-20.192 0.928l-53.472 53.632a14.976 14.976 0 0 1-25.568-10.608v-113.328a15.12 15.12 0 0 1 4.384-10.64l217.472-218.208-256.736 193.232a14.944 14.944 0 0 1-18.592-0.48l-105.008-87.76a15.04 15.04 0 0 1 3.84-25.44z"
+                  fill="#4285f4"
+                  p-id="10788"
+                ></path>
+              </svg>
+            </button>
+            <button
+              class="send-button"
+              :class="{ active: isSecondButtonActive }"
               @click="handleSubmit2"
             >
-              <svg t="1762756641465" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="10787" width="200" height="200"><path d="M512 1024c282.768 0 512-229.232 512-512C1024 229.232 794.768 0 512 0 229.232 0 0 229.232 0 512c0 282.768 229.232 512 512 512zM233.2 458.704l482.048-201.552a14.944 14.944 0 0 1 20.048 9.328 15.12 15.12 0 0 1 0.256 8.208l-120.064 481.92a15.04 15.04 0 0 1-17.36 11.12 14.976 14.976 0 0 1-6.768-3.2l-104.272-87.168a14.96 14.96 0 0 0-20.192 0.928l-53.472 53.632a14.976 14.976 0 0 1-25.568-10.608v-113.328a15.12 15.12 0 0 1 4.384-10.64l217.472-218.208-256.736 193.232a14.944 14.944 0 0 1-18.592-0.48l-105.008-87.76a15.04 15.04 0 0 1 3.84-25.44z" fill="#4285f4" p-id="10788"></path></svg>  
-            </button>
-          </div>
-          <div class="input-footer">
-            <div class="input-footer-leftBtn">
-              <button
-                style="margin-right: 20px"
-                class="submit-btn"
-                @click="showFeedbackDialog"
+              <svg
+                t="1762756641465"
+                class="icon"
+                viewBox="0 0 1024 1024"
+                version="1.1"
+                xmlns="http://www.w3.org/2000/svg"
+                p-id="10787"
+                width="200"
+                height="200"
               >
-                查看反馈
-              </button>
-            </div>
-            <div class="input-hint">按 Enter 换行</div>
+                <path
+                  d="M512 1024c282.768 0 512-229.232 512-512C1024 229.232 794.768 0 512 0 229.232 0 0 229.232 0 512c0 282.768 229.232 512 512 512zM233.2 458.704l482.048-201.552a14.944 14.944 0 0 1 20.048 9.328 15.12 15.12 0 0 1 0.256 8.208l-120.064 481.92a15.04 15.04 0 0 1-17.36 11.12 14.976 14.976 0 0 1-6.768-3.2l-104.272-87.168a14.96 14.96 0 0 0-20.192 0.928l-53.472 53.632a14.976 14.976 0 0 1-25.568-10.608v-113.328a15.12 15.12 0 0 1 4.384-10.64l217.472-218.208-256.736 193.232a14.944 14.944 0 0 1-18.592-0.48l-105.008-87.76a15.04 15.04 0 0 1 3.84-25.44z"
+                  fill="#4285f4"
+                  p-id="10788"
+                ></path>
+              </svg>
+            </button>
           </div>
         </div>
       </transition>
@@ -432,14 +454,6 @@
         </div>
       </div>
     </el-dialog>
-
-    <el-button
-      v-if="recommendedContent"
-      class="toggle-recommended-btn"
-      @click="toggleRecommendedDialog"
-      :icon="View"
-      >查看建议
-    </el-button>
 
     <!-- 右侧推荐内容面板 -->
     <div v-if="showRecommendedDialog" class="right-sidebar">
@@ -544,10 +558,12 @@ let isTyping = ref(false); // 是否正在打字
 
 // 修改后的分段打字机函数 - 实时处理接收到的内容
 const startSegmentedTyping = (content) => {
-  if (!content.trim()) return;
+  // if (!content.trim()) return; // 允许空内容，用于清空
+  const contentToType = content || ""; // 确保是字符串
 
-  // 将内容添加到待处理队列
-  pendingChunks.value.push(content);
+  // 新增：清空队列，因为我们总是处理最新的完整内容
+  pendingChunks.value = [];
+  pendingChunks.value.push(contentToType);
 
   // 如果当前没有在打字，开始处理队列
   if (!isTyping.value) {
@@ -562,7 +578,8 @@ const processNextChunk = () => {
   }
 
   isTyping.value = true;
-  currentTypingChunk.value = pendingChunks.value.shift();
+  currentTypingChunk.value = pendingChunks.value.pop();
+  pendingChunks.value = [];
   currentTypingIndex.value = 0;
 
   // 清空之前的打字机
@@ -753,6 +770,12 @@ const copyHistoryContent = async () => {
     }
     document.body.removeChild(textArea);
   }
+};
+
+const parsePlainText = (content) => {
+  content = String(content || "");
+  // 仅替换换行符为 <br>，保留原始文本，不做其他 Markdown 解析
+  return content.replace(/\n/g, "<br>");
 };
 
 // 解析 content 的函数（处理 Markdown 或 HTML）
@@ -983,6 +1006,24 @@ onMounted(() => {
     submitted.value = JSON.parse(savedSubmitted);
   }
 
+  // 新增逻辑：处理来自 PromptRun 的任务跳转
+  const fullTaskDescription = localStorage.getItem("full_task_description");
+
+  // 检查是否存在任务描述且当前不是处于已提交状态（防止页面刷新重复提交新任务）
+  if (fullTaskDescription && !submitted.value) {
+    // 1. 将任务描述设置到首次问询输入框的变量中
+    askText.value = fullTaskDescription;
+
+    // 2. 移除本地存储中的任务描述，防止用户在当前任务完成后刷新页面时再次触发
+    localStorage.removeItem("full_task_description");
+
+    // 3. 延迟调用 handleSubmit，确保 Vue 实例和 DOM 准备就绪
+    nextTick(() => {
+      console.log("检测到 full_task_description，自动调用 handleSubmit");
+      handleSubmit();
+    });
+  }
+
   // 从本地存储加载历史记录
   const savedHistory = localStorage.getItem("chatHistory");
   if (savedHistory === []) {
@@ -1207,32 +1248,17 @@ const adjustHeight2 = () => {
   const textarea = textareaRef2.value;
   if (!textarea) return;
 
-  // 额外检查：确保 DOM 已渲染
-  const container =
-    textarea.closest(".input-container") ||
-    textarea.parentElement?.parentElement;
-  if (!container) {
-    console.warn("Container not found in adjustHeight2"); // 调试日志，可选移除
-    return;
-  }
-
   textarea.style.height = "auto";
   let newHeight = textarea.scrollHeight;
-  if (newHeight > 80) newHeight = 80;
+
+  const lineHeight = 24;
+  const maxHeight = lineHeight * 4 + 16;
+  if (newHeight > maxHeight) newHeight = maxHeight;
+
   textarea.style.height = `${newHeight}px`;
 
-  const headerHeight =
-    container.querySelector(".input-header")?.clientHeight || 0;
-  const footerHeight =
-    container.querySelector(".input-footer").clientHeight || 0;
-  const hintHeight = container.querySelector(".input-hint").clientHeight || 0;
-  const padding = 10;
-
-  const totalHeight =
-    newHeight + headerHeight + footerHeight + hintHeight + padding;
-
-  // 确保最小高度100px
-  containerHeight2.value = `${Math.max(120, Math.min(totalHeight, 150))}px`;
+  const totalHeight = newHeight + 24; // padding 12+12
+  containerHeight2.value = `${Math.max(56, Math.min(totalHeight, 100))}px`;
 };
 
 const handleNewline = () => {
@@ -1347,7 +1373,7 @@ const renderHighlightedText = () => {
   if (!Content.value) return "";
   try {
     const container = document.createElement("div");
-    container.innerHTML = parseMarkdown(Content.value);
+    container.innerHTML = parsePlainText(Content.value);
 
     const textNodes = [];
     const walker = document.createTreeWalker(
@@ -2103,7 +2129,6 @@ const newChat = () => {
   window.location.reload();
 };
 
-//流式处理逻辑
 const handleStreaming = async () => {
   isLoading.value = true;
   isThinking.value = true;
@@ -2164,7 +2189,7 @@ const handleStreaming = async () => {
         isThinking.value = false;
         ElMessage.warning("请求超时，请稍后重试");
         reject(new Error("SSE连接超时"));
-      }, 60000);
+      }, 600000);
     };
 
     eventSource.onmessage = (event) => {
@@ -2260,8 +2285,8 @@ const handleStreaming = async () => {
                   .substring(thinkStartIdx + thinkStartMarker.length)
                   .trim();
 
-                // 如果还没有开始打字，或者有内容，更新打字机
-                if (currentThinkContent && !isTyping.value) {
+                // 如果还没有开始打字，或者有新的内容，更新打字机
+                if (currentThinkContent) {
                   startSegmentedTyping(currentThinkContent);
                 }
               }
@@ -2269,29 +2294,6 @@ const handleStreaming = async () => {
           } else if (mainContentStarted) {
             // 不在think部分且主内容已开始，直接处理主内容
             processMainContent(rawBuffer);
-          }
-
-          // 新增: 尝试解析为JSON格式（在标记处理之后）
-          try {
-            const parsedJson = JSON.parse(rawBuffer.trim());
-            if (parsedJson.think && parsedJson.new_task_dec && parsedJson.recommended) {
-              // 处理 think (思考过程，打字机效果)
-              startSegmentedTyping(parsedJson.think.trim());
-
-              // 处理 new_task_dec (主内容)
-              Content.value = parsedJson.new_task_dec.trim();
-              highlightedContent.value = renderHighlightedText();
-
-              // 处理 recommended (右侧面板)
-              recommendedContent.value = parsedJson.recommended.trim();
-              highlightedRecommended.value = renderHighlightedRecommended();
-              showRecommendedDialog.value = true;
-
-              // 清空 rawBuffer 防止重复处理
-              rawBuffer = '';
-            }
-          } catch (jsonError) {
-            // 如果不是完整JSON，继续累积
           }
         }
       } catch (e) {
@@ -2453,26 +2455,6 @@ const handleStreaming = async () => {
         // 没有推荐内容，直接更新主内容
         Content.value = finalMainContent.trim();
         highlightedContent.value = renderHighlightedText();
-      }
-
-      // 最终检查：如果 rawBuffer 还有剩余且是 JSON，处理它（针对流式结束时未解析的部分）
-      try {
-        const parsedJson = JSON.parse(rawBuffer.trim());
-        if (parsedJson.think && parsedJson.new_task_dec && parsedJson.recommended) {
-          // 处理 think (思考过程，打字机效果)
-          startSegmentedTyping(parsedJson.think.trim());
-
-          // 处理 new_task_dec (主内容)
-          Content.value = parsedJson.new_task_dec.trim();
-          highlightedContent.value = renderHighlightedText();
-
-          // 处理 recommended (右侧面板)
-          recommendedContent.value = parsedJson.recommended.trim();
-          highlightedRecommended.value = renderHighlightedRecommended();
-          showRecommendedDialog.value = true;
-        }
-      } catch (jsonError) {
-        // 忽略非 JSON
       }
     };
     saveHighlightsToLocalStorage();
@@ -2682,17 +2664,20 @@ p {
 }
 
 .input-container {
-  background-color: white;
+  width: 100% !important;           /* 新增：跟 task-card 一致 */
+  max-width: 1160px !important;    /* 新增：跟 task-card 一致 */
+  background-color: #1c1c1e;
   border-radius: 12px;
-  padding: 8px 16px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  margin: 0 auto 20px auto;
+  margin: 0 auto 20px auto !important;
   /* 隐藏滚动条 */
   -ms-overflow-style: none;
   scrollbar-width: none;
   max-width: 1230px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: all 0.2s ease;
+  height: 56px;
 }
 
 .input-container::-webkit-scrollbar {
@@ -2756,12 +2741,14 @@ p {
   color: #374151;
   resize: none;
   font-family: inherit;
-  padding: 10px 40px 10px 10px;
+  padding: 12px 50px 8px 12px !important;
   border-radius: 4px;
   /* 隐藏滚动条 */
   -ms-overflow-style: none;
   scrollbar-width: none;
   box-sizing: border-box;
+  background: transparent;
+  min-height: 24px !important;
 }
 
 .main-input::-webkit-scrollbar {
@@ -2775,7 +2762,7 @@ p {
 
 .send-button {
   position: absolute;
-  bottom: 42px;
+  bottom: 75px;
   right: 8px;
   width: 30px;
   height: 30px;
@@ -2799,19 +2786,6 @@ p {
 .send-button:hover {
   opacity: 1;
   transform: scale(0.95);
-}
-
-.input-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 15px;
-  padding-top: 15px;
-  border-top: 1px solid #e0e0e0;
-}
-
-.input-footer-leftBtn {
-  display: flex;
 }
 
 .submit-btn {
@@ -2857,44 +2831,6 @@ p {
 .slide-up-enter-from {
   opacity: 0;
   transform: translateY(100%);
-}
-
-.prompt-top {
-  margin: 2% auto;
-  text-align: center;
-  width: 80%;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-
-  /* 字体样式 */
-  font-size: 16px;
-  font-weight: 600;
-  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  letter-spacing: 0.5px;
-}
-
-/* 内容显示，精确匹配 input-section 的 max-width (80%)，并基于主内容宽度居中；with-sidebar 时动态调整 */
-.promptContent {
-  width: 80%;
-  max-width: 1160px;
-  margin: 0 auto;
-  padding-top: 15px;
-  line-height: 1.8;
-  position: relative;
-  transition: all 0.3s ease;
-  height: calc(100vh - 280px);
-  overflow-y: auto;
-  padding-bottom: 20px;
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-  color: #333333;
-}
-
-.promptContent::-webkit-scrollbar {
-  display: none;
 }
 
 .main-content.with-sidebar .promptContent {
@@ -3375,17 +3311,18 @@ p {
 /* 推荐预览样式 */
 .recommended-preview {
   padding: 20px;
-  border-radius: 8px;
   line-height: 1.6;
   padding-bottom: 100px;
   overflow-y: auto;
   /* 隐藏滚动条 */
   -ms-overflow-style: none;
   scrollbar-width: none;
+  background-color: black;
+  color: rgb(192, 192, 192);
 }
 
 .main-content {
-  margin-left: 100px;
+  margin-left: 120px;
   width: calc(100vw - 100px);
   display: block;
   transition: all 0.3s ease;
@@ -3400,7 +3337,7 @@ p {
 }
 
 .main-content.with-left-sidebar {
-  margin-left: 250px;
+  margin-left: 200px;
   width: calc(100vw - 250px);
 }
 
@@ -3415,11 +3352,6 @@ p {
   margin-left: 250px;
 }
 
-.main-content.with-sidebar .promptContent {
-  width: 100%;
-  /* 确保在 with-sidebar 时也满宽父级 */
-}
-
 /* 右侧推荐内容面板 */
 .right-sidebar {
   width: 45vw;
@@ -3427,7 +3359,7 @@ p {
   position: fixed;
   right: 0;
   top: 0;
-  background: white;
+  background: black;
   border-left: 1px solid #e0e0e0;
   box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
   display: flex;
@@ -3447,13 +3379,12 @@ p {
   justify-content: space-between;
   align-items: center;
   padding: 15px 20px;
-  border-bottom: 1px solid #e0e0e0;
-  background: #f5f5f5;
+  background: rgba(0, 0, 0, 1);
 }
 
 .sidebar-header h3 {
   margin: 0;
-  color: #333;
+  color: #ffffff;
   font-size: 16px;
   font-weight: 600;
 }
@@ -3731,16 +3662,6 @@ p {
     /* Chrome, Safari, Edge */
   }
 
-  .input-footer {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .input-footer-leftBtn {
-    width: 100%;
-    justify-content: space-between;
-  }
-
   .right-sidebar {
     width: 100vw !important;
     left: 0 !important;
@@ -3867,5 +3788,125 @@ p {
 
 .dialog-footer {
   text-align: right;
+}
+
+/* 卡片样式 */
+.task-card-wrapper {
+  width: 80%;
+  max-width: 1160px;
+  margin: 2% auto;
+  transition: all 0.3s ease;
+}
+
+.main-content.with-sidebar .task-card-wrapper {
+  max-width: calc(50vw - 100px);
+  width: 100%;
+
+}
+
+.task-card {
+  background: #0d1117;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  border: 1px solid rgba(48, 54, 61, 1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.task-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: #0d1117;
+  border-bottom: 1px solid rgba(33, 38, 45, 1);
+  font-weight: 600;
+  font-size: 16px;
+  color: rgba(201, 209, 217, 1);
+  background-color: #161b22;
+}
+
+.task-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 20px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.copy-btn,
+.view-recommend-btn {
+  font-size: 13px;
+  padding: 6px 12px;
+  height: 32px;
+}
+
+.copy-btn {
+  background: #21262d;
+  border: 1px solid rgba(48, 54, 61, 1);
+}
+
+.view-recommend-btn {
+  background: #21262d;
+  border: 1px solid rgba(48, 54, 61, 1);
+}
+
+/* 卡片内容区 */
+.task-card-content {
+  padding: 24px;
+  line-height: 1.8;
+  max-height: calc(100vh - 380px);
+  overflow-y: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  position: relative;
+  color: rgba(201, 209, 217, 1);
+  font-size: 14px;
+}
+
+.task-card-content::-webkit-scrollbar {
+  display: none;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  .task-card-wrapper {
+    width: 95%;
+    margin: 15px auto;
+  }
+
+  .task-card-header {
+    padding: 12px 16px;
+    font-size: 15px;
+  }
+
+  .task-title {
+    font-size: 14px;
+    padding-right: 10px;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .copy-btn,
+  .view-recommend-btn {
+    font-size: 12px;
+    padding: 5px 10px;
+    height: 30px;
+  }
+
+  .task-card-content {
+    padding: 16px;
+    max-height: calc(100vh - 420px);
+  }
 }
 </style>

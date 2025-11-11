@@ -779,28 +779,6 @@ watch(
 </script>
 
 <style scoped>
-:global(*),
-:global(*::before),
-:global(*::after) {
-  box-sizing: border-box;
-}
-
-:global(body) {
-  margin: 0;
-  width: 100%;
-  min-height: 100vh;
-  font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #f5f7ff;
-  background: radial-gradient(circle at 12% 20%, rgba(74, 108, 247, 0.25), transparent 45%),
-    radial-gradient(circle at 80% 0%, rgba(255, 255, 255, 0.08), transparent 55%),
-    #05060f;
-  display: flex;
-  justify-content: center;
-  -ms-overflow-style: none;
-  scrollbar-width: thin;
-  overflow-x: hidden;
-}
 
 * {
   margin: 0;
