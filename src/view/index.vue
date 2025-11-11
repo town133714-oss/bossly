@@ -15,15 +15,16 @@
           <div class="chat-header-text">
             <span class="eyebrow-label">Bossly Copilot Studio</span>
             <h2>专注你的实时对话</h2>
-            <!-- <p class="chat-subline">
-              描述业务上下文，Bossly 会即时理解并保持连贯的协同状态
-            </p> -->
-          </div>
+            </div>
           <div class="chat-header-meta">
             <span class="model-chip">{{ selectedModel }}</span>
           </div>
         </div>
-        <div class="messages-container" ref="messagesContainer">
+        <div
+          class="messages-container"
+          ref="messagesContainer"
+          @mouseup="handleTextSelection"
+        >
           <div
             v-for="(message, index) in messages"
             :key="index"
@@ -32,39 +33,47 @@
               message.role === 'user' ? 'user-message' : 'assistant-message',
             ]"
           >
-            <div class="message-content">
-              <div class="message-text" v-html="message.content"></div>
-              <div class="message-time">
-                {{ formatTime(message.timestamp) }}
+            <div class="message-content-wrapper">
+              <div class="message-content">
+                <div
+                  class="message-text"
+                  :data-message-index="index"
+                  v-html="renderHighlightedMessage(message.content, index)"
+                ></div>
+                <div class="message-time">
+                  {{ formatTime(message.timestamp) }}
+                </div>
               </div>
             </div>
           </div>
 
           <div v-if="isLoading" class="message assistant-message">
-            <div class="message-avatar">
-              <div class="avatar assistant-avatar-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M9 12H15M12 9V15"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  />
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                </svg>
+            <div class="message-content-wrapper">
+              <div class="message-avatar">
+                <div class="avatar assistant-avatar-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M9 12H15M12 9V15"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    />
+                  </svg>
+                </div>
               </div>
-            </div>
-            <div class="message-content">
-              <div class="typing-indicator">
-                <span></span>
-                <span></span>
-                <span></span>
+              <div class="message-content">
+                <div class="typing-indicator">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
               </div>
             </div>
           </div>
@@ -346,24 +355,40 @@
           <div class="input-wrapper">
             <textarea
               class="main-input"
-              placeholder="请看看：任务指令是否符合您的预期。"
+              :placeholder="
+                bosslyTick
+                  ? '已进入指令确认模式'
+                  : '请看看：任务指令是否符合您的预期。'
+              "
               v-model="askText2"
               ref="textareaRef2"
               @input="adjustHeight2"
               @keydown.ctrl.enter.prevent="handleSubmit2"
               rows="4"
             ></textarea>
+
             <div class="input-controls secondary-controls">
-              <span class="live-indicator inline">
-                <span class="dot"></span>
-                服务已就绪
-              </span>
+              <div class="control-left">
+                <span class="live-indicator inline">
+                  <span class="dot"></span>
+                  服务已就绪
+                </span>
+                <button
+                  v-if="hasFeedback && !bosslyTick"
+                  class="model-selector-trigger feedback-view-btn"
+                  @click="showFeedbackDialog"
+                >
+                  查看反馈
+                </button>
+              </div>
+
               <div class="control-right">
-                <div class="input-shortcut">
+                <div v-if="!bosslyTick" class="input-shortcut">
                   <span>Enter 换行</span>
                   <span>Ctrl + Enter 发送</span>
                 </div>
                 <button
+                  v-if="!bosslyTick"
                   class="send-button"
                   :class="{ active: isSecondButtonActive }"
                   @click="handleSubmit2"
@@ -373,12 +398,151 @@
                     <Position />
                   </el-icon>
                 </button>
+                <div v-if="bosslyTick" class="input-shortcut">
+                  <span>点击跳转Bossly</span>
+                  <span>生成独属于你的Prompt</span>
+                </div>
+                <button
+                  v-if="bosslyTick"
+                  class="send-button prompt-run-button"
+                  @click="handlePromptRun"
+                  :disabled="isLoading"
+                >
+                  <el-icon> <Star /> </el-icon>
+                  <span>Prompt Run</span>
+                </button>
               </div>
             </div>
           </div>
         </div>
       </transition>
     </div>
+
+    <div
+      v-if="showActionButtons"
+      class="action-buttons"
+      :style="actionButtonStyle"
+    >
+      <el-button size="small" type="success" @click="handleAgree"
+        >认可</el-button
+      >
+      <el-button size="small" type="danger" @click="handleDisagree"
+        >不认可</el-button
+      >
+      <el-button size="small" type="warning" @click="handleFeedback"
+        >反馈</el-button
+      >
+    </div>
+
+    <div
+      v-if="showFeedbackInput"
+      class="feedback-input-box"
+      :style="inputBoxStyle"
+      ref="feedbackInputBoxRef"
+      @click.stop
+    >
+      <el-input
+        ref="feedbackInputRef"
+        v-model="feedbackInputReason"
+        type="textarea"
+        :rows="1"
+        placeholder="输入反馈理由"
+        class="feedback-textarea"
+        @input="adjustFeedbackHeight"
+      />
+      <div class="input-box-footer">
+        <el-button type="info" size="small" @click="closeFeedbackInputBox"
+          >取消</el-button
+        >
+        <el-button type="primary" size="small" @click="submitFeedback"
+          >发送</el-button
+        >
+      </div>
+    </div>
+
+    <el-dialog
+      v-model="feedbackDialogVisible"
+      title="用户反馈"
+      width="70%"
+      center
+    >
+      <div class="feedback-container">
+        <div class="feedback-section">
+          <h4>认可的内容</h4>
+          <div
+            v-for="item in feedbackData.agree"
+            :key="item.id"
+            class="feedback-item"
+          >
+            <div class="feedback-content">
+              <span>{{ item.content }}</span>
+              <div v-if="item.reason" class="feedback-reason">
+                理由: {{ item.reason }}
+              </div>
+            </div>
+            <el-button
+              type="danger"
+              :icon="Close"
+              circle
+              @click="removeFeedback(item.id, 'agree')"
+            ></el-button>
+          </div>
+          <div v-if="feedbackData.agree.length === 0" class="empty-tip">
+            暂无认可内容
+          </div>
+        </div>
+
+        <div class="feedback-section">
+          <h4>不认可的内容</h4>
+          <div
+            v-for="item in feedbackData.disagree"
+            :key="item.id"
+            class="feedback-item"
+          >
+            <div class="feedback-content">
+              <span>{{ item.content }}</span>
+              <div v-if="item.reason" class="feedback-reason">
+                理由: {{ item.reason }}
+              </div>
+            </div>
+            <el-button
+              type="danger"
+              :icon="Close"
+              circle
+              @click="removeFeedback(item.id, 'disagree')"
+            ></el-button>
+          </div>
+          <div v-if="feedbackData.disagree.length === 0" class="empty-tip">
+            暂无否定内容
+          </div>
+        </div>
+
+        <div class="feedback-section">
+          <h4>反馈的内容</h4>
+          <div
+            v-for="item in feedbackData.feedback"
+            :key="item.id"
+            class="feedback-item"
+          >
+            <div class="feedback-content">
+              <span>{{ item.content }}</span>
+              <div v-if="item.reason" class="feedback-reason">
+                理由: {{ item.reason }}
+              </div>
+            </div>
+            <el-button
+              type="danger"
+              :icon="Close"
+              circle
+              @click="removeFeedback(item.id, 'feedback')"
+            ></el-button>
+          </div>
+          <div v-if="feedbackData.feedback.length === 0" class="empty-tip">
+            暂无反馈内容
+          </div>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -392,9 +556,10 @@ import {
   onBeforeUnmount,
 } from "vue";
 import axios from "axios";
-import { ElMessage } from "element-plus";
-import { parseMarkdown } from "../util/markdownUtils";
-import { Position } from "@element-plus/icons-vue";
+import { ElMessage, ElDialog, ElButton, ElInput } from "element-plus";
+// 移除未使用的 markdownUtils
+// import { parseMarkdown } from "../util/markdownUtils";
+import { Position, Star, Close } from "@element-plus/icons-vue";
 
 // 左侧侧边栏状态
 const showLeftSidebar = ref(false);
@@ -410,7 +575,8 @@ const containerHeight = ref("auto");
 const containerHeight2 = ref("auto");
 const data_id = ref("");
 const bosslyTick = ref(false);
-
+const full_task_description = ref("");
+const showPromptRunButton = ref(false);
 // 对话状态
 const messages = ref([]);
 const isLoading = ref(false);
@@ -434,6 +600,38 @@ const chatAppid = ref("d2e48bf6-92b8-4cc3-bbe1-fd87cb6b52b5");
 const access_token = ref("");
 // ChatId定义
 const ChatId = ref("");
+
+// --- 新增：反馈系统状态 ---
+
+// 高亮数据 (按消息索引存储)
+// 结构: { 0: [highlightObj1], 2: [highlightObj2, highlightObj3] }
+const messageHighlights = ref({});
+
+// 反馈数据 (用于对话框)
+const feedbackData = ref({
+  agree: [],
+  disagree: [],
+  feedback: [],
+});
+
+// 反馈对话框
+const feedbackDialogVisible = ref(false);
+
+// 浮动操作按钮
+const showActionButtons = ref(false);
+const actionButtonPosition = ref({ top: 0, left: 0 });
+const selectedTextInfo = ref(null); // { text, startOffset, endOffset, messageIndex }
+const savedRange = ref(null);
+
+// 浮动输入框
+const showFeedbackInput = ref(false);
+const feedbackInputPosition = ref({ top: 0, left: 0 });
+const feedbackInputReason = ref("");
+const currentFeedbackType = ref(""); // 'agree', 'disagree', 'feedback'
+const feedbackInputRef = ref(null);
+const feedbackInputBoxRef = ref(null);
+
+// --- 结束：反馈系统状态 ---
 
 const quickPrompts = ref([
   {
@@ -477,6 +675,411 @@ const modelOptions = ref([
     appid: "88ba2d62-d7de-4990-bb97-c73bd56ec5c4",
   },
 ]);
+
+// --- 新增：反馈相关计算属性和函数 ---
+
+// 计算属性：是否有反馈
+const hasFeedback = computed(() => {
+  return (
+    feedbackData.value.agree.length > 0 ||
+    feedbackData.value.disagree.length > 0 ||
+    feedbackData.value.feedback.length > 0
+  );
+});
+
+// 计算按钮样式
+const actionButtonStyle = computed(() => ({
+  top: `${actionButtonPosition.value.top}px`,
+  left: `${actionButtonPosition.value.left}px`,
+  position: "fixed",
+  zIndex: 1000,
+}));
+
+// 计算输入框样式
+const inputBoxStyle = computed(() => ({
+  top: `${feedbackInputPosition.value.top}px`,
+  left: `${feedbackInputPosition.value.left}px`,
+  position: "fixed",
+  zIndex: 1001,
+}));
+
+// 辅助函数：计算全局偏移 (移植自 chat.vue)
+const getGlobalOffset = (container, node, offset) => {
+  if (!container || !container.contains(node)) {
+    return -1;
+  }
+  let totalOffset = 0;
+  const treeWalker = document.createTreeWalker(
+    container,
+    NodeFilter.SHOW_TEXT,
+    null,
+    false
+  );
+  let found = false;
+  while (treeWalker.nextNode()) {
+    const currentNode = treeWalker.currentNode;
+    if (currentNode === node) {
+      found = true;
+      return totalOffset + Math.min(offset, currentNode.textContent.length);
+    }
+    totalOffset += currentNode.textContent.length;
+  }
+  if (
+    !found &&
+    node.nodeType === Node.ELEMENT_NODE &&
+    node.childNodes.length > 0
+  ) {
+    for (const child of node.childNodes) {
+      const childOffset = getGlobalOffset(container, child, 0);
+      if (childOffset >= 0) {
+        return childOffset + offset;
+      }
+    }
+  }
+  return -1;
+};
+
+// 渲染高亮消息
+// ** 修正：移除了 parseMarkdown，直接使用 rawContent **
+const renderHighlightedMessage = (rawContent, messageIndex) => {
+  const highlights = messageHighlights.value[messageIndex] || [];
+  if (!rawContent) return "";
+
+  // 如果没有高亮，直接返回原始HTML
+  if (highlights.length === 0) {
+    return rawContent;
+  }
+
+  try {
+    const container = document.createElement("div");
+    // ** 修正：使用 rawContent (即 message.content) 作为基础 HTML **
+    container.innerHTML = rawContent;
+
+    const textNodes = [];
+    const walker = document.createTreeWalker(
+      container,
+      NodeFilter.SHOW_TEXT,
+      null,
+      false
+    );
+    let cur;
+    while ((cur = walker.nextNode())) {
+      textNodes.push(cur);
+    }
+
+    let totalOffset = 0;
+    const offsets = textNodes.map((node) => {
+      const start = totalOffset;
+      totalOffset += node.textContent.length;
+      return { node, start, end: start + node.textContent.length };
+    });
+
+    const sortedHighlights = [...highlights].sort(
+      (a, b) => b.startOffset - a.startOffset
+    );
+
+    for (const hl of sortedHighlights) {
+      const startIndex = offsets.findIndex(
+        (o) => hl.startOffset >= o.start && hl.startOffset < o.end
+      );
+      const endIndex = offsets.findIndex(
+        (o) => hl.endOffset > o.start && hl.endOffset <= o.end
+      );
+
+      if (startIndex === -1 || endIndex === -1) continue;
+
+      for (let i = endIndex; i >= startIndex; i--) {
+        const { node, start: nodeGlobalStart } = offsets[i];
+        const parent = node.parentNode;
+        if (!parent) continue;
+
+        const localStart =
+          i === startIndex ? hl.startOffset - nodeGlobalStart : 0;
+        const localEnd =
+          i === endIndex
+            ? hl.endOffset - nodeGlobalStart
+            : node.textContent.length;
+
+        const text = node.textContent;
+        const before = text.slice(0, localStart);
+        const middle = text.slice(localStart, localEnd);
+        const after = text.slice(localEnd);
+
+        const frag = document.createDocumentFragment();
+        if (before.length > 0)
+          frag.appendChild(document.createTextNode(before));
+
+        const span = document.createElement("span");
+        span.className = `highlight-${hl.type}`;
+        span.setAttribute("data-highlight-id", hl.id);
+        span.appendChild(document.createTextNode(middle));
+        frag.appendChild(span);
+
+        if (after.length > 0) frag.appendChild(document.createTextNode(after));
+
+        parent.replaceChild(frag, node);
+      }
+    }
+
+    return container.innerHTML;
+  } catch (e) {
+    console.error("渲染高亮失败:", e);
+    return rawContent; // 失败时回退到原始HTML
+  }
+};
+
+// 文本选择处理
+// ** 修正：处理 startContainer 是 Text Node 的情况 **
+const handleTextSelection = async () => {
+  const selection = window.getSelection();
+  if (!selection.toString().trim()) {
+    showActionButtons.value = false;
+    return;
+  }
+
+  const range = selection.getRangeAt(0);
+
+  // --- 关键修正 ---
+  // 检查 startContainer 是否为文本节点 (Node.TEXT_NODE === 3)
+  // 如果是，获取其父元素，否则直接使用该节点
+  let containerNode = range.startContainer;
+  if (containerNode.nodeType === 3) {
+    containerNode = containerNode.parentElement;
+  }
+  // 现在 containerNode 必定是一个 Element，可以安全调用 .closest()
+  const messageTextElement = containerNode.closest(".message-text");
+  // --- 修正结束 ---
+
+  // 确保选择在 .message-text 内部
+  if (
+    !messageTextElement ||
+    !messagesContainer.value.contains(messageTextElement)
+  ) {
+    showActionButtons.value = false;
+    return;
+  }
+
+  const messageIndex = messageTextElement.dataset.messageIndex;
+  if (messageIndex === undefined) {
+    showActionButtons.value = false;
+    return;
+  }
+
+  const container = messageTextElement;
+  const globalStart = getGlobalOffset(
+    container,
+    range.startContainer,
+    range.startOffset
+  );
+  const globalEnd = getGlobalOffset(
+    container,
+    range.endContainer,
+    range.endOffset
+  );
+
+  if (globalStart === -1 || globalEnd === -1 || globalStart >= globalEnd) {
+    ElMessage.warning("请选择有效的文本范围");
+    return;
+  }
+
+  const currentHighlights = messageHighlights.value[messageIndex] || [];
+  const isOverlap = currentHighlights.some(
+    (hl) =>
+      (globalStart >= hl.startOffset && globalStart < hl.endOffset) ||
+      (globalEnd > hl.startOffset && globalEnd <= hl.endOffset) ||
+      (globalStart <= hl.startOffset && globalEnd >= hl.endOffset)
+  );
+
+  if (isOverlap) {
+    selection.removeAllRanges();
+    ElMessage.warning("该区域已被标注，不可重复选择");
+    showActionButtons.value = false;
+    return;
+  }
+
+  const rect = range.getBoundingClientRect();
+  savedRange.value = range.cloneRange();
+
+  // 计算按钮位置
+  const MARGIN = 8;
+  const btnW = 180; // 估算按钮宽度
+  const btnH = 32; // 估算按钮高度
+  let left = rect.left + rect.width / 2;
+  let top = rect.top - btnH - MARGIN;
+  if (top < MARGIN) {
+    top = rect.bottom + MARGIN;
+  }
+
+  actionButtonPosition.value = { top, left };
+  selectedTextInfo.value = {
+    text: selection.toString(),
+    startOffset: globalStart,
+    endOffset: globalEnd,
+    messageIndex: parseInt(messageIndex, 10),
+  };
+  showActionButtons.value = true;
+};
+
+// 按钮处理
+const handleAgree = () => {
+  currentFeedbackType.value = "agree";
+  showFeedbackInputBox("认可这段内容");
+};
+const handleDisagree = () => {
+  currentFeedbackType.value = "disagree";
+  showFeedbackInputBox("不认可这段内容");
+};
+const handleFeedback = () => {
+  currentFeedbackType.value = "feedback";
+  showFeedbackInputBox();
+};
+
+// 显示反馈输入框
+const showFeedbackInputBox = (defaultReason = "") => {
+  showActionButtons.value = false;
+  const range = savedRange.value;
+  if (!range) return;
+
+  const rect = range.getBoundingClientRect();
+  feedbackInputPosition.value = {
+    top: rect.bottom + 8,
+    left: rect.left + rect.width / 2 - 150, // 居中
+  };
+
+  showFeedbackInput.value = true;
+  feedbackInputReason.value = defaultReason;
+
+  if (currentFeedbackType.value === "feedback") {
+    nextTick(() => {
+      feedbackInputRef.value?.focus();
+    });
+  }
+
+  setTimeout(() => {
+    document.addEventListener("click", handleClickOutsideFeedbackBox);
+  }, 0);
+};
+
+// 点击外部关闭输入框
+const handleClickOutsideFeedbackBox = (event) => {
+  if (
+    feedbackInputBoxRef.value &&
+    !feedbackInputBoxRef.value.contains(event.target)
+  ) {
+    closeFeedbackInputBox();
+  }
+};
+
+// 关闭反馈输入框
+const closeFeedbackInputBox = () => {
+  showFeedbackInput.value = false;
+  feedbackInputReason.value = "";
+  savedRange.value = null;
+  currentFeedbackType.value = "";
+  document.removeEventListener("click", handleClickOutsideFeedbackBox);
+};
+
+// 保存反馈数据到本地存储
+const saveFeedbackToLocalStorage = () => {
+  localStorage.setItem(
+    "messageHighlights",
+    JSON.stringify(messageHighlights.value)
+  );
+  localStorage.setItem("feedbackData", JSON.stringify(feedbackData.value));
+};
+
+// 提交反馈
+const submitFeedback = () => {
+  if (!currentFeedbackType.value || !selectedTextInfo.value) return;
+
+  const { text, startOffset, endOffset, messageIndex } =
+    selectedTextInfo.value;
+  const type = currentFeedbackType.value;
+  let reason = feedbackInputReason.value;
+
+  if (type === "feedback" && !reason.trim()) {
+    ElMessage.warning("请输入反馈内容");
+    feedbackInputRef.value?.focus();
+    return;
+  }
+
+  // ** 修正：如果理由是默认占位符，则清空 **
+  if (
+    (type === "agree" && reason === "认可这段内容") ||
+    (type === "disagree" && reason === "不认可这段内容")
+  ) {
+    reason = "";
+  }
+
+  const highlightId =
+    Date.now().toString() + Math.random().toString(36).substring(2, 5);
+
+  // 1. 添加到高亮数组
+  const newHighlight = {
+    id: highlightId,
+    type: type,
+    text: text,
+    reason: reason,
+    startOffset: startOffset,
+    endOffset: endOffset,
+  };
+  if (!messageHighlights.value[messageIndex]) {
+    messageHighlights.value[messageIndex] = [];
+  }
+  messageHighlights.value[messageIndex].push(newHighlight);
+
+  // 2. 添加到反馈数据 (用于对话框)
+  const feedbackItem = {
+    id: highlightId,
+    content: text,
+    reason: reason,
+    messageIndex: messageIndex, // 存储索引以便删除
+  };
+  feedbackData.value[type].push(feedbackItem);
+
+  closeFeedbackInputBox();
+  ElMessage.success("反馈提交成功");
+  saveFeedbackToLocalStorage();
+};
+
+// 显示反馈对话框
+const showFeedbackDialog = () => {
+  feedbackDialogVisible.value = true;
+};
+
+// 删除反馈
+const removeFeedback = (id, type) => {
+  // 1. 从 feedbackData 中移除
+  let messageIndex = -1;
+  feedbackData.value[type] = feedbackData.value[type].filter((item) => {
+    if (item.id === id) {
+      messageIndex = item.messageIndex;
+      return false;
+    }
+    return true;
+  });
+
+  // 2. 从 messageHighlights 中移除
+  if (messageIndex > -1 && messageHighlights.value[messageIndex]) {
+    messageHighlights.value[messageIndex] = messageHighlights.value[
+      messageIndex
+    ].filter((hl) => hl.id !== id);
+  }
+
+  ElMessage.success("反馈已删除");
+  saveFeedbackToLocalStorage();
+};
+
+// 适配反馈输入框高度
+const adjustFeedbackHeight = () => {
+  const textarea = feedbackInputRef.value;
+  if (!textarea) return;
+  const el = textarea.$el.querySelector("textarea");
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+};
+
+// --- 结束：反馈相关函数 ---
 
 // 计算属性，用于在按钮上显示 "版本"
 const selectedModelLabel = computed(() => {
@@ -523,6 +1126,12 @@ const handleUpgradeClick = () => {
   // 在这里添加跳转或弹窗逻辑
 };
 
+// 点击跳转Bossly
+const handlePromptRun = () => {
+  console.log("执行 Prompt Run 逻辑");
+  // 在这里添加执行指令的 API 调用逻辑
+};
+
 // 点击外部关闭菜单
 const handleClickOutside = (event) => {
   if (
@@ -567,6 +1176,25 @@ onMounted(() => {
     messages.value = JSON.parse(savedMessages);
   }
 
+  // 新增：加载反馈数据
+  const savedHighlights = localStorage.getItem("messageHighlights");
+  if (savedHighlights) {
+    messageHighlights.value = JSON.parse(savedHighlights);
+  }
+  const savedFeedbackData = localStorage.getItem("feedbackData");
+  if (savedFeedbackData) {
+    const parsedData = JSON.parse(savedFeedbackData);
+    // 确保数据结构正确
+    feedbackData.value = {
+      agree: parsedData.agree || [],
+      disagree: parsedData.disagree || [],
+      feedback: parsedData.feedback || [],
+    };
+  }
+  // ---
+
+  ChatId.value = localStorage.getItem("chatId");
+
   nextTick(() => {
     if (textareaRef1.value && !submitted.value) {
       containerHeight.value = `${textareaRef1.value.parentElement.clientHeight}px`;
@@ -585,6 +1213,8 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener("click", handleClickOutside);
+  // 确保移除反馈输入框的监听器
+  document.removeEventListener("click", handleClickOutsideFeedbackBox);
 });
 
 // input自适应高度
@@ -615,6 +1245,7 @@ const adjustHeight = () => {
   containerHeight.value = `${Math.max(100, Math.min(totalHeight, 250))}px`;
 };
 
+// adjustHeight2
 const adjustHeight2 = () => {
   const textarea = textareaRef2.value;
   if (!textarea) return;
@@ -625,24 +1256,19 @@ const adjustHeight2 = () => {
   if (!container) return;
 
   textarea.style.height = "auto";
-  textarea.style.height = textarea.scrollHeight + "px";
+  // 最小行高修正
+  const minHeight = 24 * 4; // 假设每行 24px, rows="4" 时的最小高度
   let newHeight = textarea.scrollHeight;
-  if (newHeight > 60) newHeight = 60;
+  if (newHeight > 60) newHeight = 60; // 保持 max-height 60
   textarea.style.height = `${newHeight}px`;
 
-  // 修复：安全地获取元素，如果不存在则使用默认值0
-  const headerEl = container.querySelector(".input-header");
-  const footerEl = container.querySelector(".input-footer");
-  const hintEl = container.querySelector(".input-hint");
+  const controlsEl = container.querySelector(".secondary-controls");
+  const controlsHeight = controlsEl ? controlsEl.clientHeight : 0;
 
-  const headerHeight = headerEl ? headerEl.clientHeight : 0;
-  const footerHeight = footerEl ? footerEl.clientHeight : 0;
-  const hintHeight = hintEl ? hintEl.clientHeight : 0;
+  // 12px 底部 padding, 8px 顶部 padding (main-input 上方的)
+  const padding = 20;
+  const totalHeight = newHeight + controlsHeight + padding;
 
-  const padding = 5;
-
-  const totalHeight =
-    newHeight + headerHeight + footerHeight + hintHeight + padding;
   containerHeight2.value = `${Math.max(80, Math.min(totalHeight, 100))}px`;
 };
 
@@ -654,16 +1280,15 @@ const handleSubmit = async () => {
   isLoading.value = true;
   // 添加用户消息到对话
   addMessage(askText.value, "user");
+  askText.value = "";
   const historyPayload = messages.value.slice();
-  // 添加助手消息占位符
-  // 注意：我们先添加一个空的或带加载提示的助手消息作为流式输出的目标
-  const assistantMessageIndex = messages.value.length;
-  messages.value.push({
-    content: "", // 初始内容为空
-    role: "assistant",
-    timestamp: new Date(),
-  });
+
   scrollToBottom(); // 滚动到新消息
+  // 立即调用 adjustHeight2() 以初始化新出现的追问输入框
+  nextTick(() => {
+    adjustHeight2();
+    textareaRef2.value?.focus(); // 聚焦追问输入框
+  });
   if (!ChatId.value) {
     try {
       const createResponse = await axios.post(
@@ -682,7 +1307,7 @@ const handleSubmit = async () => {
       console.log("创建对话失败", e);
       ElMessage.error("创建对话失败");
       isLoading.value = false;
-      messages.value.splice(assistantMessageIndex, 1); // 移除占位符
+      // messages.value.splice(assistantMessageIndex, 1); // 移除占位符
       return;
     }
   }
@@ -705,6 +1330,7 @@ const handleSubmit = async () => {
 
       if (Response.status === 200) {
         data_id.value = Response.data.data_id;
+        const assistantMessageIndex = messages.value.length;
         await handleStreaming(assistantMessageIndex);
       }
     }
@@ -712,46 +1338,34 @@ const handleSubmit = async () => {
     console.log("提交失败", e);
     ElMessage.error("提交失败");
     // 失败处理
-    messages.value[assistantMessageIndex].content = "抱歉，网络错误，请重试。";
+    // messages.value[assistantMessageIndex].content = "抱歉，网络错误，请重试。";
   } finally {
-    askText.value = "";
-    nextTick(() => {
-      adjustHeight();
-    });
+    // ...
   }
   if (bosslyTick.value) {
     console.log("bossly");
   } else {
     console.log("chat");
   }
-
-  // 清空输入框但不改变submitted状态
-  askText.value = "";
-
-  nextTick(() => {
-    adjustHeight();
-  });
 };
 
-// 流式输出
+// handleStreaming
 const handleStreaming = (messageIndex) => {
+  // messageIndex 此时是 messages.value.length，即新消息应该插入的位置
   return new Promise((resolve, reject) => {
+    // 确保 ChatId 和 data_id 存在
+    if (!ChatId.value || !data_id.value) {
+      isLoading.value = false;
+      return reject(new Error("ChatId or data_id is missing."));
+    }
     // 确保 URL 参数被正确编码
     const token = encodeURIComponent(access_token.value);
     const sseUrl = `/api/v1/chat/${ChatId.value}/message/stream?app_id=${chatAppid.value}&data_id=${data_id.value}&token=${token}`;
-
-    // 检查浏览器是否支持 EventSource
-    if (!window.EventSource) {
-      console.error("浏览器不支持 EventSource。");
-      messages.value[messageIndex].content = "您的浏览器不支持流式输出。";
-      isLoading.value = false;
-      return reject(new Error("EventSource not supported"));
-    }
-
     const source = new EventSource(sseUrl);
     let fullResponse = "";
-    // 用于保存最终返回的 prediction 数据
     let finalPrediction = null;
+    // 助手消息是否已添加到 messages 数组
+    let messageAdded = false;
 
     source.onopen = () => {
       console.log("SSE 连接已建立");
@@ -763,27 +1377,48 @@ const handleStreaming = (messageIndex) => {
       // 1. 处理 [DONE] 标志
       if (data === "[DONE]") {
         source.close();
-        isLoading.value = false; // 关闭加载指示器
+        isLoading.value = false; // 关键：关闭加载指示器
 
-        // 确保最终内容被保存
-        messages.value[messageIndex].content = fullResponse;
-        localStorage.setItem("chatMessages", JSON.stringify(messages.value));
-
-        // 打印最终结果
-        if (finalPrediction) {
-          console.log("--- 最终指令解析结果 ---");
-          console.log("final:", finalPrediction.final);
-          console.log(
-            "full_task_description:",
-            finalPrediction.full_task_description
-          );
-          // response_content 已经体现在对话框中，但也可以再次打印
-          console.log(
-            "response_content (最终):",
-            finalPrediction.response_content
-          );
-          console.log("------------------------");
+        // 确保最终内容被保存 (如果 messageAdded 为 true)
+        if (messageAdded) {
+          // 注意：此处 messageIndex 是新消息的目标索引，但因为我们是 push，所以实际索引是 messageIndex
+          messages.value[messageIndex].content = fullResponse;
+          localStorage.setItem("chatMessages", JSON.stringify(messages.value));
         }
+
+        // 处理 finalPrediction / bosslyTick
+        if (finalPrediction) {
+          bosslyTick.value = finalPrediction.final; // 赋值给 bosslyTick
+          // 存进本地存储中 (注意：如果是对象，需要 JSON.stringify)
+          localStorage.setItem("bosslyTick", bosslyTick.value);
+          console.log("BosslyTick saved to localStorage:", bosslyTick.value);
+          // 存储 full_task_description
+
+          if (finalPrediction.full_task_description) {
+            full_task_description.value = finalPrediction.full_task_description;
+            localStorage.setItem(
+              "full_task_description",
+              full_task_description.value
+            );
+            console.log(
+              "Full task description saved:",
+              full_task_description.value
+            );
+          }
+        }
+        // 根据 bosslyTick 状态切换输入框内容和显示按钮
+        if (bosslyTick.value) {
+          askText2.value = full_task_description.value || ""; // 切换输入框内容
+          showPromptRunButton.value = true; // 显示新按钮
+        } else {
+          showPromptRunButton.value = false; // 隐藏新按钮
+        }
+
+        // 确保滚动和输入框高度调整
+        nextTick(() => {
+          scrollToBottom();
+          adjustHeight2();
+        });
 
         return resolve();
       }
@@ -791,57 +1426,67 @@ const handleStreaming = (messageIndex) => {
       // 2. 处理 JSON 数据
       try {
         const json = JSON.parse(data);
-
-        // 🌟 核心修复点：根据后端返回的结构解析数据
-        if (json.chunk) {
-          // 处理流式分块数据
-          const chunkData = json.chunk;
-          if (chunkData.response_content) {
-            // 假设流中包含 response_content 字段
-            fullResponse += chunkData.response_content;
-          } else if (chunkData.text) {
-            // 兼容之前假设的 text 字段
-            fullResponse += chunkData.text;
-          }
-
-          // 实时更新消息内容
-          messages.value[messageIndex].content = fullResponse;
-          scrollToBottom();
-        } else if (json.prediction) {
-          // 处理最终的 prediction 数据
+        // 持续接收并更新 finalPrediction，直到流结束
+        if (json.prediction) {
           finalPrediction = json.prediction;
+        }
+        // 检查是否有实际的内容块
+        const chunkData = json.chunk || json.prediction;
 
-          // 确保最终数据中的 response_content 包含所有内容（通常是完整的回复）
-          if (finalPrediction.response_content) {
-            fullResponse = finalPrediction.response_content;
-            messages.value[messageIndex].content = fullResponse;
-            scrollToBottom();
+        if (chunkData && (chunkData.response_content || chunkData.text)) {
+          let contentChunk = chunkData.response_content || chunkData.text;
+
+          if (!messageAdded) {
+            // 第一次收到内容时，才创建助手消息
+            messages.value.push({
+              content: contentChunk, // 用第一块内容初始化
+              role: "assistant",
+              timestamp: new Date(),
+            });
+            fullResponse = contentChunk;
+            messageAdded = true;
+            scrollToBottom(); // 立即滚动到新创建的气泡
+            // messageIndex 此时已是 messages.value.length - 1
+            return;
           }
 
-          // 如果 prediction 已经包含 final: true，这里也可以关闭流
-          if (finalPrediction.final === true) {
-            // 如果后端逻辑是发完 prediction 紧接着发 [DONE]，则等待 [DONE] 处理
-            // 如果没有 [DONE]，则在这里处理关闭和 resolve
-            // 考虑到您图中有 [DONE]，我们等待 [DONE] 来统一结束流程。
-          }
+          // 之后收到内容时，追加
+          fullResponse += contentChunk;
+
+          // 实时更新消息内容 (messageIndex 是创建时的索引)
+          messages.value[messageIndex].content = fullResponse;
+          scrollToBottom(); // 滚动以显示新内容
+        }
+
+        if (json.prediction) {
+          finalPrediction = json.prediction;
         }
       } catch (e) {
-        console.error(
-          "解析流式数据失败：数据非预期 JSON 或 [DONE]",
-          e,
-          "原始数据:",
-          data
-        );
-        // 如果无法解析，忽略此条数据，继续等待下一条
+        console.error("解析 SSE 数据失败:", e, "原始数据:", data);
       }
     };
 
     source.onerror = (error) => {
       console.error("SSE 发生错误", error);
       source.close();
-      messages.value[messageIndex].content += "\n\n(流式传输中断，请刷新重试)";
+
+      // 错误处理：
+      if (messageAdded) {
+        // 如果气泡已存在，则追加错误提示
+        messages.value[messageIndex].content +=
+          "\n\n(流式传输中断，请刷新重试)";
+        localStorage.setItem("chatMessages", JSON.stringify(messages.value));
+      } else {
+        // 如果气泡还未创建，则创建一条错误消息
+        messages.value.push({
+          content: "抱歉，请求失败或流式传输中断。",
+          role: "assistant",
+          timestamp: new Date(),
+        });
+        scrollToBottom();
+      }
+
       isLoading.value = false; // 关闭加载指示器
-      localStorage.setItem("chatMessages", JSON.stringify(messages.value));
       reject(error);
     };
   });
@@ -850,25 +1495,24 @@ const handleStreaming = (messageIndex) => {
 // 第二次提交（追问/指令确认）
 const handleSubmit2 = async () => {
   if (!askText2.value.trim() || isLoading.value) return;
-
+  if (bosslyTick.value) {
+    bosslyTick.value = false;
+    showPromptRunButton.value = false;
+  }
   const currentPrompt = askText2.value.trim(); // 1. 捕获当前用户输入
-
   isLoading.value = true; // 开启加载状态
   // 添加用户消息到对话
   addMessage(currentPrompt, "user"); // 2. 添加用户消息
-
-  // 3. 创建历史副本
+  askText2.value = "";
+  // 创建历史副本
   const historyPayload = messages.value.slice();
 
-  // 4. 添加助手消息占位符
-  const assistantMessageIndex = messages.value.length;
-  messages.value.push({
-    content: "", // 初始内容为空
-    role: "assistant",
-    timestamp: new Date(),
-  });
   scrollToBottom(); // 滚动到新消息
-
+  // 调整输入框高度 (清空后)
+  nextTick(() => {
+    adjustHeight2();
+    textareaRef2.value?.focus();
+  });
   try {
     if (ChatId.value) {
       // 5. POST message/data
@@ -890,27 +1534,24 @@ const handleSubmit2 = async () => {
 
       if (Response.status === 200) {
         data_id.value = Response.data.data_id;
-        // 6. 开始流式输出
+        const assistantMessageIndex = messages.value.length;
+        // 开始流式输出
         await handleStreaming(assistantMessageIndex);
       }
     }
   } catch (e) {
     console.log("提交失败", e);
     ElMessage.error("追问提交失败");
-    messages.value[assistantMessageIndex].content = "抱歉，网络错误，请重试。";
+    // messages.value[assistantMessageIndex].content = "抱歉，网络错误，请重试。";
   } finally {
-    isLoading.value = false; // 确保加载状态关闭
-    askText2.value = "";
-    nextTick(() => {
-      adjustHeight2();
-    });
+    // ...
   }
 };
 
 // 对话功能函数
 const addMessage = (content, role) => {
   messages.value.push({
-    content,
+    content: content, // 存储原始HTML (或文本)
     role,
     timestamp: new Date(),
   });
@@ -952,10 +1593,19 @@ const handleSidebarClick = (event) => {
 const newChat = () => {
   localStorage.removeItem("submitted");
   localStorage.removeItem("chatMessages");
+  // 新增：清除反馈的本地存储
+  localStorage.removeItem("messageHighlights");
+  localStorage.removeItem("feedbackData");
+
   askText.value = "";
   askText2.value = "";
   submitted.value = false;
   messages.value = [];
+
+  // 新增：重置反馈的状态
+  messageHighlights.value = {};
+  feedbackData.value = { agree: [], disagree: [], feedback: [] };
+
   window.location.reload();
 };
 
@@ -990,6 +1640,7 @@ watch(
 </script>
 
 <style scoped>
+/* --- 您原有的样式 (保持不变) --- */
 :global(*),
 :global(*::before),
 :global(*::after) {
@@ -1034,7 +1685,7 @@ p {
 }
 
 .container.conversation-started {
-  padding: 32px 0 72px;
+  padding: 32px 0 32px;
   align-items: stretch;
 }
 
@@ -1063,7 +1714,7 @@ p {
 .chat-messages {
   width: 100%;
   max-width: 1360px;
-  height: 68vh;
+  height: 71vh;
   background: linear-gradient(
     145deg,
     rgba(11, 16, 36, 0.95),
@@ -1076,7 +1727,7 @@ p {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  margin: 30px auto 0 auto;
+  margin: 20px auto 0 auto;
   overflow-y: hidden;
 }
 
@@ -1159,7 +1810,7 @@ p {
   flex: 1;
   overflow-y: auto;
   padding-right: 8px;
-  /*  隐藏滚动条 (IE and Edge / Firefox) */
+  /* 隐藏滚动条 (IE and Edge / Firefox) */
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
 }
@@ -1230,9 +1881,17 @@ p {
   animation: fadeInUp 0.3s ease;
 }
 
+.message-content-wrapper {
+  display: flex;
+  gap: 12px;
+  max-width: 100%; /* 默认 */
+}
+
 .message-avatar {
   display: flex;
   align-items: flex-end;
+  /* 头像固定，不压缩 */
+  flex-shrink: 0;
 }
 
 .avatar {
@@ -1258,8 +1917,15 @@ p {
   flex-direction: row-reverse;
 }
 
+/* 用户消息的包裹容器也反向 */
+.user-message .message-content-wrapper {
+  flex-direction: row-reverse;
+}
+
 .message-content {
   max-width: 70%;
+  /* 确保内容块可以收缩 */
+  min-width: 0;
 }
 
 .message-text {
@@ -1493,7 +2159,7 @@ p {
   padding: 8px 16px 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 25px 60px rgba(5, 8, 18, 0.6);
-  margin: 12px auto 0 auto;
+  margin: 12px auto 0px auto;
 }
 
 .input-label {
@@ -1563,8 +2229,19 @@ p {
   gap: 12px;
 }
 
+.control-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.feedback-view-btn {
+  padding: 10px 18px;
+  font-size: 14px; /* 匹配模型选择器 */
+}
+
 .input-controls.secondary-controls {
-  justify-content: flex-end;
+  justify-content: space-between; /* 确保左右分离 */
   margin-top: 12px;
   gap: 12px;
 }
@@ -1583,6 +2260,8 @@ p {
   padding: 10px 18px;
   cursor: pointer;
   transition: border 0.2s ease;
+  font-family: inherit; /* 继承字体 */
+  font-size: 14px; /* 统一样式 */
 }
 
 .model-selector-trigger .chevron-down {
@@ -1697,9 +2376,35 @@ p {
 }
 
 .send-button.active,
-.send-button:hover {
+.send-button:hover:not(:disabled) {
   background: linear-gradient(135deg, #4a6cf7, #5d8bfd);
   transform: translateY(-1px);
+}
+
+.prompt-run-button {
+  width: auto; /* 自动宽度以适应文字 */
+  height: 42px;
+  border-radius: 14px;
+  padding: 0 16px;
+  background: #11c5a3; /* 醒目的颜色 */
+  color: #05060f; /* 深色文字 */
+  font-weight: 600;
+  gap: 6px;
+  display: inline-flex; /* 确保图标和文字能并排 */
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.prompt-run-button:hover:not(:disabled) {
+  background: #15e0c5;
+  transform: translateY(-1px);
+}
+
+.prompt-run-button:disabled {
+  background: rgba(17, 197, 163, 0.4);
+  color: rgba(5, 6, 15, 0.6);
+  cursor: not-allowed;
 }
 
 .fade-dropdown-enter-active,
@@ -1719,6 +2424,13 @@ p {
 .slide-up-leave-to {
   opacity: 0;
   transform: translateY(12px);
+}
+
+.input-controls.secondary-controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px; /* 保持与 input-controls 一致的间距 */
+  gap: 12px;
 }
 
 @keyframes bounce {
@@ -1759,10 +2471,18 @@ p {
     padding: 28px 24px 100px;
   }
 
+  .chat-messages {
+    width: 100%;
+    margin: 20px auto 0;
+    height: 60vh;
+    padding: 24px;
+  }
+
   .main-content,
   .main-content.with-left-sidebar {
     width: 100%;
     margin-left: 0;
+    margin-right: 0;
   }
 
   .sidebar,
@@ -1800,5 +2520,206 @@ p {
   .empty-quick-list {
     flex-direction: column;
   }
+}
+
+/* --- 新增：从 chat.vue 移植的反馈样式 --- */
+
+/* 高亮样式 (通用) */
+:deep([class^="highlight-"]) {
+  padding: 2px 0;
+  position: relative;
+  z-index: 1;
+  line-height: 1.8;
+}
+
+:deep(.highlight-agree) {
+  background: linear-gradient(
+    to bottom,
+    transparent 70%,
+    rgba(103, 194, 58, 0.3) 70%
+  );
+}
+
+:deep(.highlight-disagree) {
+  background: linear-gradient(
+    to bottom,
+    transparent 70%,
+    rgba(245, 108, 108, 0.3) 70%
+  );
+}
+
+:deep(.highlight-feedback) {
+  background: linear-gradient(
+    to bottom,
+    transparent 70%,
+    rgba(255, 165, 0, 0.3) 70%
+  );
+}
+
+/* 浮动操作按钮 (适配深色主题) */
+.action-buttons {
+  position: fixed;
+  z-index: 1000;
+  background: rgba(30, 30, 45, 0.95);
+  backdrop-filter: blur(5px);
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+/* 浮动反馈输入框 (适配深色主题) */
+.feedback-input-box {
+  background: rgba(20, 20, 30, 0.95);
+  backdrop-filter: blur(5px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  animation: fadeInUp 0.3s ease;
+  width: 300px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.feedback-input-box::-webkit-scrollbar {
+  display: none;
+}
+
+.feedback-textarea {
+  flex: 1;
+  margin-bottom: 4px;
+}
+
+/* 覆盖 el-input 样式以适应深色主题 */
+.feedback-input-box :deep(.el-textarea__inner) {
+  resize: none;
+  font-size: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  min-height: 40px; /* 缩小最小高度 */
+  max-height: 120px; /* 增加最大高度 */
+  color: #f0f0f0;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.feedback-input-box :deep(.el-textarea__inner):focus {
+  border-color: #4a6cf7;
+}
+
+.feedback-input-box :deep(.el-textarea__inner::-webkit-scrollbar) {
+  display: none;
+}
+
+.input-box-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0;
+}
+
+/* 反馈对话框样式 (使用 chat.vue 的浅色样式) */
+.feedback-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 0 10px; /* 增加内边距防止滚动条遮挡 */
+}
+
+.feedback-container::-webkit-scrollbar {
+  width: 6px;
+}
+.feedback-container::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 6px;
+}
+
+.feedback-section {
+  border: 1px solid #e0e6ed;
+  border-radius: 8px;
+  padding: 15px;
+  background-color: #f8fafc;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.feedback-section::-webkit-scrollbar {
+  display: none;
+}
+
+.feedback-section h4 {
+  margin: 0 0 10px 0;
+  color: #333;
+  font-size: 18px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #cbd5e1;
+}
+
+.feedback-section:nth-child(1) h4 {
+  border-color: #67c23a; /* 认可 - 绿色 */
+  color: #67c23a;
+}
+
+.feedback-section:nth-child(2) h4 {
+  border-color: #f56c6c; /* 不认可 - 红色 */
+  color: #f56c6c;
+}
+
+.feedback-section:nth-child(3) h4 {
+  border-color: #e6a23c; /* 反馈 - 橙色 */
+  color: #e6a23c;
+}
+
+.feedback-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+  /* 确保长文本换行 */
+  word-break: break-word;
+}
+.feedback-item:last-child {
+  border-bottom: none;
+}
+
+.feedback-content {
+  flex: 1;
+  margin-right: 10px;
+}
+
+/* 确保对话框内的文本是深色的，以匹配浅色背景 */
+.feedback-content span {
+  font-weight: 500;
+  color: #334155;
+  white-space: pre-wrap; /* 保持换行 */
+}
+
+.feedback-reason {
+  font-size: 0.9rem;
+  color: #64748b;
+  margin-top: 5px;
+  padding-left: 10px;
+  border-left: 2px solid #e2e8f0;
+  white-space: pre-wrap; /* 保持换行 */
+}
+
+.empty-tip {
+  color: #94a3b8;
+  font-size: 0.95rem;
+  text-align: center;
+  padding: 10px;
+  font-style: italic;
 }
 </style>
