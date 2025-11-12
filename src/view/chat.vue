@@ -315,28 +315,57 @@
               ref="textareaRef2"
               @input="adjustHeight2"
               @keydown.enter.exact.prevent="handleNewline2"
-              rows="4"
+              rows="1"
             ></textarea>
             <button
               class="send-button"
               :class="{ active: isSecondButtonActive }"
-              style="margin-right: 40px;"
+              style="margin-right: 40px"
               @click="showFeedbackDialog"
             >
               <svg
-                t="1762756641465"
+                t="1762911192264"
                 class="icon"
                 viewBox="0 0 1024 1024"
                 version="1.1"
                 xmlns="http://www.w3.org/2000/svg"
-                p-id="10787"
+                p-id="21983"
                 width="200"
                 height="200"
               >
                 <path
-                  d="M512 1024c282.768 0 512-229.232 512-512C1024 229.232 794.768 0 512 0 229.232 0 0 229.232 0 512c0 282.768 229.232 512 512 512zM233.2 458.704l482.048-201.552a14.944 14.944 0 0 1 20.048 9.328 15.12 15.12 0 0 1 0.256 8.208l-120.064 481.92a15.04 15.04 0 0 1-17.36 11.12 14.976 14.976 0 0 1-6.768-3.2l-104.272-87.168a14.96 14.96 0 0 0-20.192 0.928l-53.472 53.632a14.976 14.976 0 0 1-25.568-10.608v-113.328a15.12 15.12 0 0 1 4.384-10.64l217.472-218.208-256.736 193.232a14.944 14.944 0 0 1-18.592-0.48l-105.008-87.76a15.04 15.04 0 0 1 3.84-25.44z"
-                  fill="#4285f4"
-                  p-id="10788"
+                  d="M0 511.999744c0 282.777459 229.222285 511.999744 511.999744 511.999744s511.999744-229.222285 511.999744-511.999744S794.777203 0 511.999744 0 0 229.222285 0 511.999744z"
+                  fill="#25C251"
+                  p-id="21984"
+                ></path>
+                <path
+                  d="M324.403038 655.001272A327.526236 327.526236 0 0 0 407.602996 10.649595 512.614144 512.614144 0 0 0 9.011195 415.999792a327.679836 327.679836 0 0 0 315.391843 239.00148z"
+                  fill="#FFFFFF"
+                  fill-opacity=".2"
+                  p-id="21985"
+                ></path>
+                <path
+                  d="M511.999744 1023.999488c282.777459 0 511.999744-229.222285 511.999744-511.999744 0-31.743984-2.867199-62.873569-8.447996-93.030353a486.655757 486.655757 0 0 0-335.718232-133.683134A488.345356 488.345356 0 0 0 191.487904 773.631613c0 54.937573 9.062395 107.775946 25.804787 157.081522A509.644545 509.644545 0 0 0 511.999744 1023.999488z"
+                  fill="#FFFFFF"
+                  fill-opacity=".15"
+                  p-id="21986"
+                ></path>
+                <path
+                  d="M732.518034 756.582022c36.403182 0 65.894367-29.491185 65.894367-65.894367 0 36.351982 29.491185 65.894367 65.894367 65.894367-17.049591 0-65.894367 29.491185-65.894367 65.894367 0-36.403182-29.491185-65.894367-65.894367-65.894367zM159.74392 247.295876a46.489577 46.489577 0 0 0 46.489577-46.540776c0 25.702387 20.83839 46.540777 46.540777 46.540776-12.031994 0-46.540777 20.78719-46.540777 46.489577a46.489577 46.489577 0 0 0-46.489577-46.489577z"
+                  fill="#FFFFFF"
+                  fill-opacity=".5"
+                  p-id="21987"
+                ></path>
+                <path
+                  d="M206.182297 333.311833a15.513592 15.513592 0 0 0 15.513592-15.513592c0 8.601596 6.963197 15.513592 15.513592 15.513592-4.044798 0-15.513592 6.963197-15.513592 15.513593a15.513592 15.513592 0 0 0-15.513592-15.513593z"
+                  fill="#FFFFFF"
+                  fill-opacity=".3"
+                  p-id="21988"
+                ></path>
+                <path
+                  d="M670.207665 262.758269c61.951969 0 112.332744 51.660774 112.332744 115.097542v199.7823c0 63.487968-50.380775 115.097542-112.383944 115.097543h-65.535967a2.406399 2.406399 0 0 0-1.843199 0.819199l-58.419171 60.00637a43.315178 43.315178 0 0 1-32.051184 14.796793h-0.4096a43.366378 43.366378 0 0 1-31.948784-14.182393l-54.835173-60.62077a2.457599 2.457599 0 0 0-1.791999-0.819199H357.324621c-61.951969 0-112.383944-51.660774-112.383943-115.097543V377.855811c0-63.487968 50.431975-115.097542 112.383943-115.097542h312.831844zM498.175751 455.423772a27.443186 27.443186 0 0 0-14.028793 23.859188c0 15.206392 12.595194 27.494386 28.159986 27.494387 15.564792 0 28.159986-12.287994 28.159986-27.494387a27.443186 27.443186 0 0 0-14.079993-23.859188 28.671986 28.671986 0 0 0-28.159986 0z m-123.903938-3.686398c-15.564792 0-28.159986 12.287994-28.159986 27.545586 0 9.830395 5.375997 18.943991 14.079993 23.807988a28.671986 28.671986 0 0 0 28.159986 0 27.443186 27.443186 0 0 0 14.079993-23.807988 27.852786 27.852786 0 0 0-28.159986-27.545586z m276.070262 0c-15.564792 0-28.159986 12.287994-28.159986 27.545586 0 15.206392 12.595194 27.494386 28.159986 27.494387 15.564792 0 28.159986-12.287994 28.159986-27.494387a27.852786 27.852786 0 0 0-28.159986-27.545586z"
+                  fill="#FFFFFF"
+                  p-id="21989"
                 ></path>
               </svg>
             </button>
@@ -561,7 +590,7 @@ const startSegmentedTyping = (content) => {
   // if (!content.trim()) return; // 允许空内容，用于清空
   const contentToType = content || ""; // 确保是字符串
 
-  // 新增：清空队列，因为我们总是处理最新的完整内容
+  // 清空队列，因为我们总是处理最新的完整内容
   pendingChunks.value = [];
   pendingChunks.value.push(contentToType);
 
@@ -1249,16 +1278,36 @@ const adjustHeight2 = () => {
   if (!textarea) return;
 
   textarea.style.height = "auto";
-  let newHeight = textarea.scrollHeight;
+  const lineHeight = 24; // 行高（与CSS保持一致）
+  const padding = 16; // 上下padding总和 (8px * 2)
+  const maxLines = 3; // 最大行数
+  
+  const minHeight = lineHeight + padding; // 40px (1行)
+  const maxHeight = lineHeight * maxLines + padding; // 88px (3行)
+  
+  // 获取内容实际需要的高度
+  const scrollHeight = textarea.scrollHeight;
 
-  const lineHeight = 24;
-  const maxHeight = lineHeight * 4 + 16;
-  if (newHeight > maxHeight) newHeight = maxHeight;
-
-  textarea.style.height = `${newHeight}px`;
-
-  const totalHeight = newHeight + 24; // padding 12+12
-  containerHeight2.value = `${Math.max(56, Math.min(totalHeight, 100))}px`;
+  // 根据内容设置高度
+  if (scrollHeight <= minHeight) {
+    // 内容不足1行
+    textarea.style.height = `${minHeight}px`;
+    textarea.style.overflowY = 'hidden';
+  } else if (scrollHeight >= maxHeight) {
+    // 内容超过3行
+    textarea.style.height = `${maxHeight}px`;
+    textarea.style.overflowY = 'auto'; // 显示滚动（但滚动条已隐藏）
+  } else {
+    // 内容在1-3行之间
+    textarea.style.height = `${scrollHeight}px`;
+    textarea.style.overflowY = 'hidden';
+  }
+   // 同时调整容器高度
+  const container = textarea.closest('.input-container');
+  if (container) {
+    const containerHeight = parseInt(textarea.style.height) + 16; // 加上容器的padding
+    container.style.height = `${Math.min(containerHeight, 104)}px`;
+  }
 };
 
 const handleNewline = () => {
@@ -2605,19 +2654,32 @@ p {
 
 /* 输入区域样式 */
 .input-section {
-  width: 100%;
-  max-width: 80%;
-  margin: 0 auto;
   position: fixed;
   bottom: 0;
-  /* 正常状态，精确居中于剩余空间（50vw + 50px） */
-  left: calc(50vw + 50px);
+  left: calc(50vw + 70px);
   transform: translateX(-50%);
+  width: 100%;
   z-index: 100;
-  transition: all 0.3s ease;
-  /* 隐藏滚动条 */
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+  padding: 10px 0 5px 0;
+  background: black;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.input-section::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 150px;
+  background: linear-gradient(to top, 
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.7) 40%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: -1;
 }
 
 .input-section::-webkit-scrollbar {
@@ -2626,14 +2688,14 @@ p {
 
 .input-section.with-sidebar {
   /* 面板打开时，居中于中间部分 */
-  left: calc(100px + (50vw - 50px) / 2);
+  left: calc(120px + (50vw - 50px) / 2);
   max-width: calc(50vw - 100px);
   /* 匹配中间栏宽度 */
 }
 
 .input-section.with-left-sidebar {
   /* 左侧展开时，调整left偏移 */
-  left: calc(125px + 50vw);
+  left: calc(80px + 50vw);
   /* 假设展开250px，收缩100px，平均125px */
   max-width: calc(100vw - 500px);
   transform: translateX(-50%);
@@ -2664,9 +2726,11 @@ p {
 }
 
 .input-container {
-  width: 100% !important;           /* 新增：跟 task-card 一致 */
-  max-width: 1160px !important;    /* 新增：跟 task-card 一致 */
+  width: 100% !important;
+  max-width: 1160px !important;
   background-color: #1c1c1e;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-radius: 12px;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -1px rgba(0, 0, 0, 0.06);
@@ -2677,7 +2741,9 @@ p {
   max-width: 1230px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   transition: all 0.2s ease;
-  height: 56px;
+  height: auto !important;
+  min-height: 56px;
+  max-height: 104px;
 }
 
 .input-container::-webkit-scrollbar {
@@ -2738,11 +2804,12 @@ p {
   outline: none;
   font-size: 16px;
   line-height: 1.6;
-  color: #374151;
+  color: #999;
   resize: none;
   font-family: inherit;
   padding: 12px 50px 8px 12px !important;
   border-radius: 4px;
+  overflow-y: auto;
   /* 隐藏滚动条 */
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -2762,7 +2829,7 @@ p {
 
 .send-button {
   position: absolute;
-  bottom: 75px;
+  bottom: 10px;
   right: 8px;
   width: 30px;
   height: 30px;
@@ -3126,6 +3193,35 @@ p {
 }
 
 /* 反馈对话框样式 */
+:deep(.el-dialog) {
+  background-color: #0d1117 !important;
+  border: 1px solid rgba(48, 54, 61, 1);
+}
+
+:deep(.el-dialog__header) {
+  padding: 16px 20px;
+}
+
+:deep(.el-dialog__title) {
+  color: rgba(201, 209, 217, 1);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+:deep(.el-dialog__headerbtn .el-dialog__close) {
+  color: rgba(139, 148, 158, 1);
+}
+
+:deep(.el-dialog__headerbtn .el-dialog__close:hover) {
+  color: rgba(201, 209, 217, 1);
+}
+
+:deep(.el-dialog__body) {
+  background-color: #0d1117;
+  color: rgba(201, 209, 217, 1);
+  padding: 20px;
+}
+
 .feedback-container {
   display: flex;
   flex-direction: column;
@@ -3140,10 +3236,10 @@ p {
 }
 
 .feedback-section {
-  border: 1px solid #e0e6ed;
+  border: 1px solid rgba(48, 54, 61, 1);
   border-radius: 8px;
   padding: 15px;
-  background-color: #f8fafc;
+  background-color: #161b22;
   /* 隐藏滚动条 */
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -3158,7 +3254,7 @@ p {
   color: #333;
   font-size: 18px;
   padding-bottom: 8px;
-  border-bottom: 1px dashed #cbd5e1;
+  border-bottom: 1px dashed rgba(48,54,61,1);
 }
 
 .feedback-section:nth-child(1) h4 {
@@ -3181,24 +3277,24 @@ p {
   justify-content: space-between;
   align-items: center;
   padding: 10px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 2px solid rgba(48,54,61,1);
 }
 
 .feedback-content span {
   font-weight: 500;
-  color: #334155;
+  color: rgba(201,209,217,1);
 }
 
 .feedback-reason {
   font-size: 0.9rem;
-  color: #64748b;
+  color: rgba(139, 148, 158, 1);
   margin-top: 5px;
   padding-left: 10px;
-  border-left: 2px solid #e2e8f0;
+  border-left: 2px solid rgba(48, 54, 61, 1);
 }
 
 .empty-tip {
-  color: #94a3b8;
+  color: rgba(139, 148, 158, 1);
   font-size: 0.95rem;
   text-align: center;
   padding: 10px;
@@ -3324,6 +3420,9 @@ p {
 .main-content {
   margin-left: 120px;
   width: calc(100vw - 100px);
+  height: 100vh; 
+  overflow-y: auto; 
+  padding-bottom: 180px; 
   display: block;
   transition: all 0.3s ease;
   position: relative;
@@ -3360,7 +3459,7 @@ p {
   right: 0;
   top: 0;
   background: black;
-  border-left: 1px solid #e0e0e0;
+  border-left: 1px solid #1b1b1b;
   box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
   display: flex;
   flex-direction: column;
@@ -3791,6 +3890,11 @@ p {
 }
 
 /* 卡片样式 */
+.task-card-container {
+  overflow-y: visible;
+  padding-bottom: 0px;
+}
+
 .task-card-wrapper {
   width: 80%;
   max-width: 1160px;
@@ -3801,7 +3905,6 @@ p {
 .main-content.with-sidebar .task-card-wrapper {
   max-width: calc(50vw - 100px);
   width: 100%;
-
 }
 
 .task-card {
@@ -3863,8 +3966,6 @@ p {
 .task-card-content {
   padding: 24px;
   line-height: 1.8;
-  max-height: calc(100vh - 380px);
-  overflow-y: auto;
   -ms-overflow-style: none;
   scrollbar-width: none;
   position: relative;

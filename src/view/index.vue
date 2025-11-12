@@ -198,8 +198,19 @@
       }"
     >
       <div v-if="!submitted && messages.length === 0" class="input-hero">
-        <h1 style="font-size: 40px;margin-bottom: 20px;">Bossly Copilot Studio</h1>
-        <p style="max-width: 555px;margin: 0 auto; font-size: 16px; color: rgba(152, 152, 157, 1);">专治AI智障的暴力引擎，当你第17次向ChatGPT解释"不是这个意思"时…兄弟，该使用我们的产品了</p>
+        <h1 style="font-size: 40px; margin-bottom: 20px">
+          Bossly Copilot Studio
+        </h1>
+        <p
+          style="
+            max-width: 555px;
+            margin: 0 auto;
+            font-size: 16px;
+            color: rgba(152, 152, 157, 1);
+          "
+        >
+          专治AI智障的暴力引擎，当你第17次向ChatGPT解释"不是这个意思"时…兄弟，该使用我们的产品了
+        </p>
       </div>
 
       <transition name="fade-move">
@@ -346,7 +357,6 @@
           v-if="submitted"
           class="input-container"
           ref="askInputRef2"
-          :style="{ height: containerHeight }"
         >
           <div class="input-wrapper">
             <textarea
@@ -365,6 +375,94 @@
 
             <div class="input-controls secondary-controls">
               <div class="control-left">
+                <div
+                  class="model-selector-wrapper"
+                  ref="modelSelectorWrapperRef"
+                >
+                  <button
+                    class="model-selector-trigger"
+                    @click="toggleModelDropdown"
+                    :aria-expanded="isModelDropdownOpen"
+                  >
+                    <span>{{ selectedModelLabel }}</span>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      class="chevron-down"
+                    >
+                      <path
+                        d="M4 6L8 10L12 6"
+                        stroke="#5f6368"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </button>
+
+                  <transition name="fade-dropdown">
+                    <div v-if="isModelDropdownOpen" class="model-dropdown-menu">
+                      <div class="dropdown-header">选择模型</div>
+
+                      <div
+                        v-for="model in modelOptions"
+                        :key="model.value"
+                        class="model-option"
+                        :class="{ selected: selectedModel === model.value }"
+                        @click="selectModel(model.value)"
+                      >
+                        <div class="model-option-text">
+                          <div class="model-option-title">
+                            {{ model.title }}
+                          </div>
+                          <div class="model-option-subtitle">
+                            {{ model.subtitle }}
+                          </div>
+                        </div>
+                        <div
+                          v-if="selectedModel === model.value"
+                          class="check-icon"
+                        >
+                          <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <circle cx="12" cy="12" r="10" fill="#4285F4" />
+                            <path
+                              d="M9 12.75L11.25 15L15 9.75"
+                              stroke="white"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </div>
+                      </div>
+
+                      <div class="divider"></div>
+
+                      <div
+                        class="model-option-upgrade"
+                        @click="handleUpgradeClick"
+                      >
+                        <div class="model-option-text">
+                          <div class="model-option-title">
+                            升级到 Bossly Plus
+                          </div>
+                          <div class="model-option-subtitle">
+                            我们最强大的模型和功能
+                          </div>
+                        </div>
+                        <span class="upgrade-link">升级</span>
+                      </div>
+                    </div>
+                  </transition>
+                </div>
                 <button
                   v-if="hasFeedback && !bosslyTick"
                   class="model-selector-trigger feedback-view-btn"
@@ -552,7 +650,7 @@ import { ElMessage, ElDialog, ElButton, ElInput } from "element-plus";
 // 移除未使用的 markdownUtils
 // import { parseMarkdown } from "../util/markdownUtils";
 import { Position, Star, Close } from "@element-plus/icons-vue";
-import { useRouter } from 'vue-router';
+import { useRouter } from "vue-router";
 const router = useRouter();
 // 左侧侧边栏状态
 const showLeftSidebar = ref(false);
@@ -1122,9 +1220,9 @@ const handleUpgradeClick = () => {
 
 // 点击跳转Bossly
 const handlePromptRun = () => {
-  const task = localStorage.getItem('full_task_description');
-  if(task!==null){
-    router.push('/chat');
+  const task = localStorage.getItem("full_task_description");
+  if (task !== null) {
+    router.push("/chat");
   }
 };
 
@@ -1278,7 +1376,7 @@ const handleSubmit = async () => {
   askText.value = "";
   // 添加用户消息到对话
   addMessage(currentPrompt, "user");
-  
+
   const historyPayload = messages.value.slice();
 
   scrollToBottom(); // 滚动到新消息
@@ -1492,7 +1590,7 @@ const handleStreaming = (messageIndex) => {
 
 // 第二次提交（追问/指令确认）
 const handleSubmit2 = async () => {
-  const processedText = askText2.value.replace(/\n/g, ""); 
+  const processedText = askText2.value.replace(/\n/g, "");
   const currentPrompt = processedText.trim(); // 1. 捕获当前用户输入
   const hiddenFeedbackString = getHiddenFeedbackString();
   // 拼接最终发送的消息： 用户可见内容 + 隐藏反馈字符串
@@ -1735,7 +1833,7 @@ p {
 
 .chat-messages {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1160px;
   height: 71vh;
   border-radius: 28px;
   padding: 32px;
@@ -1906,7 +2004,7 @@ p {
 .message-content {
   max-width: 70%;
   /* 确保内容块可以收缩 */
-  min-width: 0;
+  min-width: 80px;
 }
 
 .message-text {
@@ -1966,7 +2064,7 @@ p {
 
 .sidebar {
   width: 100px;
-  background: rgba(0,0,0,1);
+  background: rgba(0, 0, 0, 1);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   padding: 28px 12px;
   position: fixed;
@@ -2134,7 +2232,7 @@ p {
 .input-container1,
 .input-container {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1160px;
   background: rgba(255, 255, 255, 0.04);
   border-radius: 24px;
   padding: 8px 16px 16px;
@@ -2606,7 +2704,37 @@ p {
   padding: 0;
 }
 
-/* 反馈对话框样式 (使用 chat.vue 的浅色样式) */
+/* 反馈对话框样式 */
+:deep(.el-dialog) {
+  background-color: #0d1117 !important;
+  border: 1px solid rgba(48, 54, 61, 1);
+}
+
+:deep(.el-dialog__header) {
+  padding: 16px 20px;
+}
+
+:deep(.el-dialog__title) {
+  color: rgba(201, 209, 217, 1);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+:deep(.el-dialog__headerbtn .el-dialog__close) {
+  color: rgba(139, 148, 158, 1);
+}
+
+:deep(.el-dialog__headerbtn .el-dialog__close:hover) {
+  color: rgba(201, 209, 217, 1);
+}
+
+:deep(.el-dialog__body) {
+  background-color: #0d1117;
+  color: rgba(201, 209, 217, 1);
+  padding: 20px;
+}
+
+/* 反馈对话框样式 */
 .feedback-container {
   display: flex;
   flex-direction: column;
@@ -2619,18 +2747,14 @@ p {
 }
 
 .feedback-container::-webkit-scrollbar {
-  width: 6px;
-}
-.feedback-container::-webkit-scrollbar-thumb {
-  background: #ccc;
-  border-radius: 6px;
+  display: none;
 }
 
 .feedback-section {
-  border: 1px solid #e0e6ed;
+  border: 1px solid rgba(48, 54, 61, 1);
   border-radius: 8px;
   padding: 15px;
-  background-color: #f8fafc;
+  background-color: #161b22;
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -2644,7 +2768,7 @@ p {
   color: #333;
   font-size: 18px;
   padding-bottom: 8px;
-  border-bottom: 1px dashed #cbd5e1;
+  border-bottom: 1px dashed rgba(48,54,61,1);
 }
 
 .feedback-section:nth-child(1) h4 {
@@ -2667,7 +2791,7 @@ p {
   justify-content: space-between;
   align-items: center;
   padding: 10px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 2px solid rgba(48,54,61,1);
   /* 确保长文本换行 */
   word-break: break-word;
 }
@@ -2692,12 +2816,12 @@ p {
   color: #64748b;
   margin-top: 5px;
   padding-left: 10px;
-  border-left: 2px solid #e2e8f0;
+  border-left: 2px solid rgba(48, 54, 61, 1);
   white-space: pre-wrap; /* 保持换行 */
 }
 
 .empty-tip {
-  color: #94a3b8;
+  color: rgba(139, 148, 158, 1);
   font-size: 0.95rem;
   text-align: center;
   padding: 10px;
